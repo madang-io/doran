@@ -13,6 +13,8 @@ In a centrally coordinated system, a central node chooses the edge node to perfo
 | Model integration code | Converts B's input into a model call and extracts the summary from the return value. The messaging specification defines the result format that A reads. |
 | Transport code | Carries messages between A and B. WebSocket is a candidate for the first test. The first review will consider both transport and message encoding. |
 
+For example, a phone might use a small language model to summarize short notes. When a document exceeds what it can process locally, the phone can take the role of A. It checks whether it may send the document to the user's PC and asks the PC to summarize it if the transfer is permitted and the PC supports the task. The PC plays B for that request and returns the result to the phone. This illustrates how an edge node could ask for help using the same task exchange.
+
 The protocol specification defines what a request and its response mean. Each node's runtime implements those rules. An SDK could let developers reuse code for constructing and interpreting the messages. The choice of languages and packages for the runtime and SDK is open.
 
 ## Message sequence for the first scenario

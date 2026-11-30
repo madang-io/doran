@@ -11,7 +11,9 @@ d8'          '8b 88888b.   88   Y8b  88'  '88  88   Y8b   d8''8b   888b  88
 
 The name comes from *doran-doran* (도란도란), a Korean expression for people talking quietly together.
 
-DORAN aims to be an open-source communication protocol for AI nodes in the cloud and on edge devices. Nodes can discover what a peer can do and ask it to perform a task. The design covers both a central node delegating work to edge nodes and edge nodes working directly with one another.
+DORAN aims to be an open-source protocol for coordinating work across cloud and edge AI nodes. Any node can ask a peer for help or carry out a task. A central node can coordinate several devices, and edge nodes can also work together directly.
+
+The long-term goal is for a node to choose a peer based on what it can do, the resources it has available, and whether policy allows the input to be sent there. If the cloud connection drops, devices should be able to continue local work that their policies allow.
 
 **The project is at its first design review.** In the first scenario, one node asks another to summarize a short text and matches the result to its request. When it asks the same peer to translate the text, it should be able to tell that the peer rejected the request because it does not support translation.
 
