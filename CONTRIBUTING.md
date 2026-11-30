@@ -20,6 +20,26 @@ For a wording or link edit, read the changed passage in both editions and open t
 
 For example, in the rejected translation task (`t-02`), check that the response echoes `requestId`, has type `task.response`, and has status `rejected`. The requester should still recognize `error.code` as `unsupported_capability` if the human-readable message changes.
 
+## Branch names and pull request flow
+
+Use `<branch-type>/<short-description>` for work branches. Choose a prefix from the table and write the description in lowercase English, separating words with hyphens.
+
+| Prefix | Purpose | Example |
+| --- | --- | --- |
+| `feature/*` | New functionality | `feature/capability-discovery` |
+| `fix/*` | Bug fix | `fix/request-id-matching` |
+| `hotfix/*` | Urgent bug fix | `hotfix/restore-task-replies` |
+| `docs/*` | Documentation, RFC proposals, and clarifications to protocol specifications | `docs/protocol-foundation` |
+| `release/*` | Release preparation | `release/prepare-preview` |
+
+For a new feature, use `feature/` in the branch name and `feat` in the feature's commit and PR titles. For example, the PR for `feature/capability-discovery` could be titled `feat(messaging): add capability discovery`.
+
+1. **Start from DORAN's latest `develop`.** External contributors create and push their work branch in their own fork. Developers with write access can create and push a work branch in the DORAN repository.
+2. **Open a PR into DORAN's `develop`.** Select your work branch under **compare** and the DORAN repository's `develop` under **base**. Merge after review. `develop` integrates changes for the next release.
+3. **Release from `develop` to `main`.** Once the integrated changes are ready, maintainers open a release PR with `develop` as the source and `main` as the base. Merge after review. `main` holds the official stable version.
+
+Direct pushes to `develop` and `main` are prohibited. Release preparation on a `release/*` branch follows the same review path into `develop` before the release PR.
+
 ## Commit and pull request titles
 
 Write commit and pull request (PR) titles in English. Use the same format for both. [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
