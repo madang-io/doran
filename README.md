@@ -31,9 +31,3 @@ The long-term goal is for a node to choose a peer based on what it can do, the r
 1. For each example in section 3, write down the response executing node B would send and the response requesting node A expects. Walk through the capability query, successful summarization, and rejection of a translation request. [RFC-0001](rfcs/0001-protocol-foundation.md)
 2. Compare the two responses. If they differ, identify the missing field, the difference in interpretation, or the rule that still needs a decision. [Draft messaging specification](spec/messaging.md)
 3. Use the checklist in section 7 of the RFC to record agreements and deferred questions. Update the specification with agreed rules and record the reasoning behind technical choices. Then implement A and B and check the acceptance criteria in section 6.
-
-## Documentation languages and file layout
-
-English is the default language of the official documentation. When adding or revising a document, update both the English edition and its Korean counterpart. Keep the English file at the repository root or in the relevant subject directory. Mirror that path under `ko/` for the Korean record and append `_ko` before the extension. For example, `spec/messaging.md` is paired with `ko/spec/messaging_ko.md`.
-
-The repository's Git ignore rules keep the Korean record local. Its starting page is `ko/README_ko.md`.
