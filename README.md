@@ -1,21 +1,25 @@
-# DORAN (도란)
+<p align="center">
+  <img src=".github/assets/doran_github_140x140.png" width="140" alt="DORAN logo">
+</p>
 
-```text
- .d8888888888b.            88888b.   .d8888b.  88888b.     d88b    88b   88
-d8'          '8b 88888b.   88   Y8b  88'  '88  88   Y8b   d8''8b   888b  88
-88            88      88   88    88  88    88  88   d8P  d8'  '8b  88Y8b 88
-'8b  .d8888888P'      88   88    88  88    88  88888P'   88888888  88 Y8b88
-  8dP'   'Y888888b.  d8P   88   d8P  88.  .88  88  '8b   88    88  88  Y888
-                  'Yd8     88888P'   'Y8888P'  88   '8b  88    88  88   Y88
-```
+<h1 align="center">DORAN (도란)</h1>
+
+<p align="center"><em>Where AIs Talk.</em></p>
+
+<p align="center">DORAN is a proposed open protocol for exchanging task requests and results between cloud and edge AI nodes.</p>
+
+<p align="center">
+  <img src=".github/assets/madang_github_24x24.png" width="24" alt="">
+  A project by Madang (마당)
+</p>
 
 The name comes from *doran-doran* (도란도란), a Korean expression for people talking quietly together.
 
-DORAN aims to be an open-source protocol for coordinating work across cloud and edge AI nodes. Any node can ask a peer for help or carry out a task. A central node can coordinate several devices, and edge nodes can also work together directly.
-
-The long-term goal is for a node to choose a peer based on what it can do, the resources it has available, and whether policy allows the input to be sent there. If the cloud connection drops, devices should be able to continue local work that their policies allow.
+Any node can ask a peer for help or carry out a task. A central node can coordinate several devices, and edge nodes can also work together directly.
 
 **The project is at its first design review.** In the first scenario, one node asks another to summarize a short text and matches the result to its request. When it asks the same peer to translate the text, it should be able to tell that the peer rejected the request because it does not support translation.
+
+The long-term goal is for a node to choose a peer based on what it can do, the resources it has available, and whether policy allows the input to be sent there. If the cloud connection drops, devices should be able to continue local work that their policies allow.
 
 ## Reading the design
 
