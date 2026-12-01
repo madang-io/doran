@@ -32,6 +32,8 @@ The long-term goal is for a node to choose a peer based on what it can do, the r
 
 ## Taking part in the first review
 
+[Discuss the DORAN protocol on Discord →](https://discord.gg/rAFwq9yuxH)
+
 1. For each example in section 3, write down the response executing node B would send and the response requesting node A expects. Walk through the capability query, successful summarization, and rejection of a translation request. [RFC-0001](rfcs/0001-protocol-foundation.md)
 2. Compare the two responses. If they differ, identify the missing field, the difference in interpretation, or the rule that still needs a decision. [Draft messaging specification](spec/messaging.md)
 3. Use the checklist in section 7 of the RFC to record agreements and deferred questions. Update the specification with agreed rules and record the reasoning behind technical choices. Then implement A and B and check the acceptance criteria in section 6.
