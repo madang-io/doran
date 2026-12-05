@@ -4,7 +4,8 @@
 
 | Term | Meaning in DORAN |
 | --- | --- |
-| Node | A program that exchanges DORAN messages. For example, a program on a PC can receive a summarization request, call a local model, and return the result. |
+| Node (protocol participant) | A program that exchanges DORAN messages. For example, a program on a PC can receive a summarization request, call a local model, and return the result. |
+| Node identifier | A unique identifier by which peers recognize the same participant across requests. Its format, scope of uniqueness, and lifecycle are open design questions. The local test assumes known peer addresses. |
 | Model | A component a node can call to perform a task such as summarization. The first interoperability test can use a fixed summary. |
 | Requesting node and executing node | The sender and the handler of a particular task request. A and B play these respective roles in the RFC. Their roles can switch for another task. |
 | Capability | A kind of work a node advertises that it can perform. For example, `summarize` denotes text summarization. |

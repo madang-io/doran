@@ -66,6 +66,7 @@ Every task response has `type` set to `task.response` and includes a `status`. A
 
 ## 5. Open decisions
 
+- **Protocol version compatibility** — How can nodes using different protocol versions determine whether they can exchange a request and interpret the response? The architecture document has its own revision number. How peers communicate a protocol version remains open.
 - **Identifiers and message names** — Decide whether to adopt the current `type` values and field names, and when the `requestId` of a completed request may be reused.
 - **Capability-specific input** — Decide whether summarization and translation allow empty source text. When translation support is defined, decide whether `targetLanguage` is required and what format language codes should use.
 - **Rejection responses** — Confirm whether `result` and `error` are mutually exclusive and whether `error.message` is optional. Statuses and codes for invalid input and execution failures are topics for later review.
