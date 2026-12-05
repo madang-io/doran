@@ -6,7 +6,7 @@
 
 <p align="center"><em>Where AIs Talk.</em></p>
 
-<p align="center">DORAN is a proposed open protocol for exchanging task requests and results between cloud and edge AI nodes.</p>
+<p align="center">DORAN is a proposed open protocol that lets cloud and edge AI nodes delegate tasks and exchange results across models and providers.</p>
 
 <p align="center">
   <img src=".github/assets/madang_github_24x24.png" width="24" alt="">
@@ -17,7 +17,7 @@ The name comes from *doran-doran* (도란도란), a Korean expression for people
 
 Any node can ask a peer for help or carry out a task. A central node can coordinate several devices, and edge nodes can also work together directly.
 
-**The project is at its first design review.** In the first scenario, one node asks another to summarize a short text and matches the result to its request. When it asks the same peer to translate the text, it should be able to tell that the peer rejected the request because it does not support translation.
+**The project is at its first design review.** RFC-0001 starts with two local processes. One queries the other's capabilities, requests a short summary, and matches the result to its request. It also recognizes why the peer rejects an unsupported translation task. The proposed first AI prototype builds on this exchange. Two nodes using different AI systems authenticate each other, and one delegates a task that the other executes with its model.
 
 The long-term goal is for a node to choose a peer based on what it can do, the resources it has available, and whether policy allows the input to be sent there. If the cloud connection drops, devices should be able to continue local work that their policies allow.
 
@@ -27,7 +27,7 @@ The long-term goal is for a node to choose a peer based on what it can do, the r
 | --- | --- |
 | [Project vision](docs/VISION.md) | What problem does DORAN address, and what will the first test cover? |
 | [Glossary](docs/GLOSSARY.md) | What do *model*, *node*, *capability*, and *task* mean here? |
-| [Architecture](docs/ARCHITECTURE.md) | What happens inside a node, and what crosses the boundary as a message? |
+| [Architecture](docs/ARCHITECTURE.md) | What do the five layers cover in the local test and in the first AI prototype? |
 | [Design principles](docs/DESIGN-PRINCIPLES.md) | How should we compare two design proposals? |
 
 ## Taking part in the first review

@@ -4,7 +4,7 @@
 
 ## 1. What this review should decide
 
-DORAN aims to be an open-source communication protocol for exchanging tasks between AI models running in the cloud and on edge devices. It is intended to support both a large central model delegating work to edge models and two nodes cooperating directly without a central coordinator.
+DORAN aims to be an open-source communication protocol for exchanging tasks between cloud and edge nodes that may use different AI models. A central node can delegate work to edge nodes, and two nodes can also cooperate directly without a central coordinator.
 
 This RFC proposes the smallest task exchange common to both arrangements. In the first scenario, **one node asks a peer to summarize a passage and receives the result**. The review should settle what each node is responsible for, what information the exchange requires, and what counts as a passing first implementation.
 
@@ -121,10 +121,12 @@ When the status for `t-02` is `rejected`, A reads `error.code`. The value `unsup
 
 ## 4. Scope of the first implementation
 
+Section 6 gives the three acceptance criteria for this local test. The proposed two-system AI prototype reuses the exchange with authenticated peers and a model-generated result. [Architecture](../docs/ARCHITECTURE.md) · [Prototype workflow](../docs/VISION.md)
+
 | Validate in the first test | Topics for later design |
 | --- | --- |
-| Capability queries between two nodes with known addresses | Automatic discovery, node registration, and selection from multiple candidate nodes |
-| A final result or explicit rejection for one text input | Progress streaming, task cancellation, retries, and duplicate execution |
+| Capability queries between two nodes with known addresses | Node identity and authentication, automatic discovery, node registration, and selection from multiple candidate nodes |
+| A final result or explicit rejection for one text input | Task acceptance, reporting a failure after acceptance, progress streaming, task cancellation, retries, and duplicate execution |
 | Meanings of task kinds, inputs, identifiers, results, and errors | Task allocation based on battery, memory, or load, and model-specific optimization |
 
 WebSocket is a candidate transport and JSON a candidate message encoding. Before connecting two implementations, agree on one combination and document the field names, types, and error values. The meaning of the task and its outcome should carry over if the transport changes.
