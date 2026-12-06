@@ -2,6 +2,8 @@
 
 **Status** — Accepted · **Date** 2026-12-06
 
+On 2026-12-07, [ADR-0002](0002-tcp-local-test.md) superseded the WebSocket binding in decision 6. Decisions 1–5, the fixed summary, and the three acceptance outcomes still apply.
+
 ## Context
 
 Two implementers need to agree on which request a response completes, where to read a summary, and how to recognize an unsupported task. RFC-0001 exercises these questions on one machine with one requester (A), one executor (B), and a Korean sample passage. [RFC decision log](../rfcs/0001-protocol-foundation.md#73-review-decision-log) · [Messaging specification](../spec/messaging.md)

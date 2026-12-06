@@ -16,7 +16,7 @@ The layers describe the responsibilities of a DORAN node. In RFC-0001, requestin
 
 ## Transport bindings
 
-A binding describes how DORAN messages travel over a particular transport. For example, A should be able to recognize an unsupported capability from the same error code over WebSocket or local IPC. WebSocket with JSON is a candidate for the local test. HTTP(S), QUIC, and local IPC are other possible transports. The first review will consider the transport and encoding to use.
+A binding defines how peers carry DORAN messages. In the first PoC, two Python processes exchange LF-terminated UTF-8 JSON objects on one loopback TCP connection. Each peer interprets capability lists, results, and rejection codes according to the messaging rules. [TCP binding decision](../adr/0002-tcp-local-test.md)
 
 ## Which programs communicate?
 
@@ -49,7 +49,7 @@ sequenceDiagram
     B-->>A: task.response (t-02, rejected, unsupported_capability)
 ```
 
-The values in parentheses are shorthand for following the exchange. For the JSON messages, see [RFC-0001](../rfcs/0001-protocol-foundation.md). For field types and the rules for interpreting success and rejection, see the [draft messaging specification](../spec/messaging.md).
+The values in parentheses are shorthand for following the exchange. For the JSON messages, see [RFC-0001](../rfcs/0001-protocol-foundation.md). For field types and the rules for interpreting success and rejection, see the [messaging specification](../spec/messaging.md).
 
 ## Scope of the first test
 
