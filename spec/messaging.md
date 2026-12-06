@@ -4,7 +4,9 @@
 
 Requesting node A queries executing node B's capabilities and receives a summary or a rejection. The requirements below apply to the first local test. [RFC-0001 examples](../rfcs/0001-protocol-foundation.md#3-first-scenario--text-summarization-between-two-nodes) · [Decision rationale](../adr/0001-local-message-exchange.md)
 
-Two independently implemented processes on the same machine use one WebSocket connection over loopback. Each WebSocket text message carries exactly one JSON object encoded in UTF-8.
+Two independently implemented processes use one TCP connection over loopback. In either direction, the sender serializes each DORAN JSON object on a single line, encodes it in UTF-8, and appends one LF byte (`0x0A`). A newline inside a JSON string uses a JSON escape such as `\n`. The indented RFC examples show the decoded objects.
+
+The receiver buffers bytes up to each LF, then decodes and parses that complete line as one message. It processes all complete lines in order and retains any trailing bytes for the next read, including a partial UTF-8 character. If the connection closes before the LF, the trailing bytes do not form a message. [TCP binding decision](../adr/0002-tcp-local-test.md)
 
 A checks permission to send the input to B before sending it. B checks permission to execute for A before running the task and permission to send the result to A before returning it. The test assumes these permissions for the RFC sample passage and its summary.
 

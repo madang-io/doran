@@ -129,7 +129,7 @@ Section 6 gives the three acceptance criteria for this local test. The proposed 
 | A final result or explicit rejection for one text input | Task acceptance, reporting a failure after acceptance, progress streaming, task cancellation, retries, and duplicate execution |
 | Meanings of task kinds, inputs, identifiers, results, and errors | Task allocation based on battery, memory, or load, and model-specific optimization |
 
-The two processes use one WebSocket connection over loopback. Each WebSocket text message carries one UTF-8 JSON object. This binding applies to the first local test. [Messaging specification](../spec/messaging.md)
+The first PoC uses two independently implemented Python processes on one loopback TCP connection. Each message is one UTF-8 JSON object on a single line terminated by LF. Section 6 defines the three task exchange outcomes. [Messaging specification](../spec/messaging.md) · [ADR-0002](../adr/0002-tcp-local-test.md)
 
 ## 5. Trust and data boundaries
 
@@ -177,4 +177,4 @@ The maintainer accepted the six decisions below on 2026-12-06 for the first loca
 | Input validation order | Accepted | Check the task request's common fields, then capability support, then the supported capability's input fields. Use nonempty sample text. |
 | Success and rejection | Accepted | A successful summary carries `result.text`. A rejection carries `error.code` and optionally `error.message`. The two outcome payloads are mutually exclusive. |
 | Unexpected messages | Accepted | Ignore extra fields on valid messages. Preserve unfamiliar rejection codes. Ignore unmatched replies, leave malformed replies unresolved, and skip malformed requests without execution. Keep diagnostics local. |
-| First implementation and acceptance | Accepted | Send one UTF-8 JSON object per WebSocket text message on a single loopback connection. Two independently implemented processes use a fixed summary and must demonstrate all three outcomes in section 6. |
+| First implementation and acceptance | Accepted on 2026-12-06, transport revised on 2026-12-07 | The original review selected WebSocket. The first PoC now carries the same JSON messages over loopback TCP with LF delimiters. The two independently implemented processes use the fixed summary and demonstrate the three outcomes in section 6. [ADR-0002](../adr/0002-tcp-local-test.md) |
