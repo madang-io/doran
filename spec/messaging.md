@@ -1,8 +1,12 @@
 # DORAN messaging specification
 
-**Status** — Draft for review
+**Status** — Accepted for the RFC-0001 local interoperability test · **Decision date** 2026-12-06
 
-This draft describes how requesting node A queries executing node B's capabilities and receives either a successful result or a rejection for a task. The requirements marked *required* and *optional* are proposals for the first interoperability test. The complete example messages appear in section 3 of [RFC-0001](../rfcs/0001-protocol-foundation.md).
+Requesting node A queries executing node B's capabilities and receives a summary or a rejection. The requirements below apply to the first local test. [RFC-0001 examples](../rfcs/0001-protocol-foundation.md#3-first-scenario--text-summarization-between-two-nodes) · [Decision rationale](../adr/0001-local-message-exchange.md)
+
+Two independently implemented processes on the same machine use one WebSocket connection over loopback. Each WebSocket text message carries exactly one JSON object encoded in UTF-8.
+
+A checks permission to send the input to B before sending it. B checks permission to execute for A before running the task and permission to send the result to A before returning it. The test assumes these permissions for the RFC sample passage and its summary.
 
 ## 1. Message kinds and request–response matching
 
@@ -20,21 +24,26 @@ One JSON object represents one message. Both fields below are required in every 
 
 In the RFC examples, `q` in `q-01` stands for *query*, and `t` in `t-01` and `t-02` stands for *task*. These prefixes are reading aids. The receiver identifies the message kind from the `type` field.
 
-A uses distinct identifiers for its outstanding requests to the same B. A matches a response to a request when **both the identifier and the expected response kind match**. For example, a capability response carrying `t-01` cannot complete a task request with that identifier.
+A uses a fresh string ID for every request on the connection, including after a request completes. A matches a response only to an outstanding request on that connection with **both the same identifier and the expected response kind**. A ignores unmatched responses. A late duplicate for a completed request has no match. A `capabilities.response` carrying the ID of an outstanding `task.request` leaves that task pending.
 
 ## 2. Capability queries and task request fields
 
-The two common fields suffice for `capabilities.request`. A dotted name in the table refers to a nested field. For example, `input.text` means the `text` field inside the `input` object. A required field must have a value of the specified JSON type. A value of `null` does not satisfy that requirement.
+The two common fields suffice for `capabilities.request`. A dotted name in the table refers to a nested field. For example, `input.text` means the `text` field inside the `input` object. A required field must be present. Each field listed for a message must have the specified JSON type when present. A value of `null` does not satisfy a string or object requirement. Both nodes ignore unknown extra fields on otherwise valid messages.
 
 | Message | Field | JSON type | Requirement | Meaning |
 | --- | --- | --- | --- | --- |
 | `capabilities.response` | `capabilities` | Array of strings | Required | The kinds of work B supports. The RFC example uses `["summarize"]`. |
 | `task.request` | `capability` | String | Required | The single kind of work A requests. B uses it to determine whether the task is supported. |
 | `task.request` | `input` | Object | Required | Input for this task. The fields inside depend on the capability. |
-| `task.request` | `input.text` | String | Required in the summary and translation examples | The source text to summarize or translate. |
-| `task.request` | `input.targetLanguage` | String | Proposed as required only for the translation example | The target language. The RFC uses `"en"` for English. The summary request omits this field. |
+| `task.request` for `summarize` | `input.text` | String | Required | The text to summarize. The test uses the nonempty RFC passage. |
 
-A can send a task request without first querying B's capabilities. If B does not support `translate`, the capability name alone is sufficient to reject the task, without interpreting the translation input. The translation example exercises that rejection path.
+A can send a task request without first querying B's capabilities. B processes each task request in this order.
+
+1. Validate `type` and `requestId` as specified in section 1. Check that `capability` is a string and `input` is an object.
+2. Check whether B supports the named capability. If it is unsupported, return `task.response` with the same ID, `status` set to `rejected`, and `error.code` set to `unsupported_capability`. This ends processing before B inspects fields inside `input`.
+3. For a supported capability, validate its input fields before execution. For `summarize`, B reads the string in `input.text`.
+
+For example, an otherwise valid `translate` request with `input` set to `{}` receives the same rejection as the RFC example containing `targetLanguage`. A request missing the `input` object fails step 1. B skips malformed requests without executing them. Diagnostics for malformed messages stay local in this test.
 
 ## 3. Task responses and how to interpret them
 
@@ -47,16 +56,18 @@ Every task response has `type` set to `task.response` and includes a `status`. A
 
 | Field | JSON type | Requirement | Meaning |
 | --- | --- | --- | --- |
-| `status` | String | Required | The final states defined in this draft are `succeeded` and `rejected`. |
+| `status` | String | Required | The final states for this exchange are `succeeded` and `rejected`. |
 | `result` | Object | Required on success | Holds the result of the completed task. |
 | `result.text` | String | Required for a successful summary | The summary B returns. |
 | `error` | Object | Required on rejection | Gives the reason B rejected the request. |
-| `error.code` | String | Required on rejection | Machine-readable reason. This draft uses `unsupported_capability` when B does not support the requested kind of work. |
-| `error.message` | String | Proposed as optional on rejection | Human-readable explanation. Omitting it or writing it in a different language leaves the meaning of `error.code` unchanged. |
+| `error.code` | String | Required on rejection | Machine-readable reason. B uses `unsupported_capability` when it does not support the requested kind of work. |
+| `error.message` | String | Optional on rejection | Human-readable explanation. Omitting it or changing its language preserves the meaning of `error.code`. |
 
-**A malformed response leaves the task outcome unresolved.** A summary response marked `succeeded` but missing its summary text is malformed, as is a response containing both `result` and `error`. Neither establishes success or rejection. If `status` is missing or unknown, A cannot infer the state from the presence of a result field alone.
+If a valid rejection carries an unfamiliar `error.code`, A records the task as rejected and preserves the code as received. A malformed response leaves the task outcome unresolved. A successful summary missing its text, a response containing both `result` and `error`, and a response with a missing or unknown `status` are all malformed. A leaves the request outstanding and can still process a later valid matching response.
 
 ## 4. Expected outcomes for the RFC examples
+
+The local test passes when the two connected processes demonstrate all three outcomes below. B uses the fixed summary from the RFC example.
 
 | Request identifier | A's request | A's action on a valid response |
 | --- | --- | --- |
@@ -64,10 +75,6 @@ Every task response has `type` set to `task.response` and includes a `status`. A
 | `t-01` | Text summarization | Check that `task.response` has status `succeeded` and read `result.text`. |
 | `t-02` | Translation into English | If the `task.response` status is `rejected` and `error.code` is `unsupported_capability`, treat translation as unsupported. |
 
-## 5. Open decisions
+## 5. Deferred decisions
 
-- **Protocol version compatibility** — How can nodes using different protocol versions determine whether they can exchange a request and interpret the response? The architecture document has its own revision number. How peers communicate a protocol version remains open.
-- **Identifiers and message names** — Decide whether to adopt the current `type` values and field names, and when the `requestId` of a completed request may be reused.
-- **Capability-specific input** — Decide whether summarization and translation allow empty source text. When translation support is defined, decide whether `targetLanguage` is required and what format language codes should use.
-- **Rejection responses** — Confirm whether `result` and `error` are mutually exclusive and whether `error.message` is optional. Statuses and codes for invalid input and execution failures are topics for later review.
-- **Unexpected messages** — Decide what a node ignores and what it reports to its peer when it encounters unknown fields or error codes, an unmatched response, or a malformed message.
+Handling empty source text, defining translation inputs and language codes, and sending peer-facing errors for invalid input, malformed messages, or execution failures require later decisions. Version negotiation and retries are also deferred. Peer authentication, protection between devices, and model execution belong to the subsequent AI prototype. [RFC follow-up questions](../rfcs/0001-protocol-foundation.md#72-questions-for-later-reviews)
