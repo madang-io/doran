@@ -17,7 +17,7 @@ The name comes from *doran-doran* (도란도란), a Korean expression for people
 
 Any node can ask a peer for help or carry out a task. A central node can coordinate several devices, and edge nodes can also work together directly.
 
-**The project is at its first design review.** RFC-0001 starts with two local processes. One queries the other's capabilities, requests a short summary, and matches the result to its request. It also recognizes why the peer rejects an unsupported translation task. The proposed first AI prototype builds on this exchange. Two nodes using different AI systems authenticate each other, and one delegates a task that the other executes with its model.
+**The first local exchange has an accepted design and is awaiting implementation.** The Python PoC will connect two processes over loopback TCP. One will query its peer’s capabilities, request a summary, and recognize why a separate translation request was rejected. The subsequent AI prototype adds peer authentication and model execution.
 
 The long-term goal is for a node to choose a peer based on what it can do, the resources it has available, and whether policy allows the input to be sent there. If the cloud connection drops, devices should be able to continue local work that their policies allow.
 
@@ -30,10 +30,10 @@ The long-term goal is for a node to choose a peer based on what it can do, the r
 | [Architecture](docs/ARCHITECTURE.md) | What do the five layers cover in the local test and in the first AI prototype? |
 | [Design principles](docs/DESIGN-PRINCIPLES.md) | How should we compare two design proposals? |
 
-## Taking part in the first review
+## Implementing the first exchange
 
 [Discuss the DORAN protocol on Discord →](https://discord.gg/SgnCJUbUGv)
 
-1. For each example in section 3, write down the response executing node B would send and the response requesting node A expects. Walk through the capability query, successful summarization, and rejection of a translation request. [RFC-0001](rfcs/0001-protocol-foundation.md)
-2. Compare the two responses. If they differ, identify the missing field, the difference in interpretation, or the rule that still needs a decision. [Draft messaging specification](spec/messaging.md)
-3. Use the checklist in section 7 of the RFC to record agreements and deferred questions. Update the specification with agreed rules and record the reasoning behind technical choices. Then implement A and B and check the acceptance criteria in section 6.
+1. Use the six example messages and the three acceptance criteria to implement the requester and executor independently. [RFC-0001](rfcs/0001-protocol-foundation.md)
+2. Exchange one line of UTF-8 JSON per message and match each reply by ID and expected response kind. [Messaging specification](spec/messaging.md)
+3. Check that the receiver handles a line split across reads and several lines received together. [TCP binding decision](adr/0002-tcp-local-test.md)
