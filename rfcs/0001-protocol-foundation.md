@@ -1,27 +1,27 @@
 # RFC-0001 — DORAN's goals and first message exchange
 
-**Status** — Draft for review · **Created** 2026-11-28
+**Status** — Design accepted for the first local interoperability test · **Created** 2026-11-28 · **Decision date** 2026-12-06
 
-## 1. What this review should decide
+## 1. Purpose of the first exchange
 
 DORAN aims to be an open-source communication protocol for exchanging tasks between cloud and edge nodes that may use different AI models. A central node can delegate work to edge nodes, and two nodes can also cooperate directly without a central coordinator.
 
-This RFC proposes the smallest task exchange common to both arrangements. In the first scenario, **one node asks a peer to summarize a passage and receives the result**. The review should settle what each node is responsible for, what information the exchange requires, and what counts as a passing first implementation.
+This RFC defines the first task exchange common to both arrangements. In the first scenario, **one node asks a peer to summarize a passage and receives the result**. Section 6 defines what an implementation must demonstrate. Section 7.3 records the design decisions.
 
 ## 2. Terms and roles
 
-| Term | Proposed meaning |
+| Term | Meaning in this RFC |
 | --- | --- |
 | Node | A program that exchanges DORAN messages. A node using a model turns a task request into a model call and returns the result. Its peer can use it without knowing the model's calling convention. |
 | Capability | A kind of work a node advertises that it can perform. The example in this draft is text summarization. |
 | Task | One request to apply a capability to a given input. The request and its response carry the same task identifier. |
 | Requesting node and executing node | The sender and the handler of a task request. A node can take the opposite role in another task. |
 
-In a centrally coordinated system, the central node selects the edge node that will produce a summary. In direct communication, one edge node selects another. The proposal is that **once a peer has been selected, both arrangements use the same capability query, task request, and responses**.
+In a centrally coordinated system, the central node selects the edge node that will produce a summary. In direct communication, one edge node selects another. Once a peer has been selected, both arrangements use the same capability query, task request, and responses.
 
 ## 3. First scenario — text summarization between two nodes
 
-A and B know each other's addresses, and A has permission to send the example text to B. B advertises one capability, text summarization. The names and values below illustrate the behavior. The choice of message names and encoding is open for review.
+A and B know each other's addresses and use the sample text under the permissions in section 5. B advertises one capability, text summarization. The JSON examples below illustrate the agreed message types and fields.
 
 | Step | Direction | Exchange |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ The review also covers rejection. When A requests translation as a separate task
 
 ### 3.1. Capability query
 
-Each JSON block is one message. A chooses a `requestId` for each request, and B echoes it in the response. For a task request, it also serves as the task identifier.
+Each JSON block is one message. A chooses a fresh string `requestId` for every request on the connection, including after earlier requests complete. B echoes the ID in its response. For a task request, it also serves as the task identifier.
 
 The example prefixes stand for *query* (`q` in `q-01`) and *task* (`t` in `t-01` and `t-02`). Nodes use the `type` field to identify the message kind.
 
@@ -85,7 +85,7 @@ The example prefixes stand for *query* (`q` in `q-01`) and *task* (`t` in `t-01`
 }
 ```
 
-A locates the original task by `requestId`. When `status` is `succeeded`, A reads the summary from `result.text`.
+A matches the response to its outstanding request on this connection by checking both `requestId` and the expected `type`, here `task.response`. For a valid `succeeded` response, A reads the summary from `result.text`.
 
 ### 3.3. Translation rejected
 
@@ -129,17 +129,17 @@ Section 6 gives the three acceptance criteria for this local test. The proposed 
 | A final result or explicit rejection for one text input | Task acceptance, reporting a failure after acceptance, progress streaming, task cancellation, retries, and duplicate execution |
 | Meanings of task kinds, inputs, identifiers, results, and errors | Task allocation based on battery, memory, or load, and model-specific optimization |
 
-WebSocket is a candidate transport and JSON a candidate message encoding. Before connecting two implementations, agree on one combination and document the field names, types, and error values. The meaning of the task and its outcome should carry over if the transport changes.
+The two processes use one WebSocket connection over loopback. Each WebSocket text message carries one UTF-8 JSON object. This binding applies to the first local test. [Messaging specification](../spec/messaging.md)
 
 ## 5. Trust and data boundaries
 
-A node advertising summarization support has made a statement about its capabilities. Sending it a particular document requires permission. The proposal is for the requesting node to check whether it may send that input to the peer and for the executing node to check whether the requester may run the task.
+A checks whether it may send the input to B. B checks whether A may have it execute the task and whether it may send the result back to A. Advertising a capability grants none of these permissions.
 
-The first interoperability test can use two local processes on one machine and the example passage above. Extending that trust assumption to communication between devices will require agreement on node authentication, transport encryption, and when inputs and results may be transmitted.
+The local test assumes those permissions for the two processes and the example passage. Authentication and transport protection between devices are decisions for the later AI prototype.
 
 ## 6. Interoperability acceptance criteria
 
-Implement the requesting and executing sides separately from the agreed examples and rules. The proposal is that the connected nodes pass the first scenario when all three outcomes can be observed.
+Implement the requesting and executing sides separately from the agreed examples and rules. The local test passes when the connected processes demonstrate all three outcomes.
 
 1. The requester reads the executor's capability response and selects text summarization.
 2. After requesting a summary, the requester reads the result text from a successful response with the same identifier. A fixed summary is sufficient for this test. Model quality is evaluated separately.
@@ -149,29 +149,32 @@ Implement the requesting and executing sides separately from the agreed examples
 
 ### 7.1. Walk through the examples
 
-A solo reviewer can take A's and B's perspectives in turn. A group can divide the roles. Pause at each request in section 3, write down the response B would send and how A would interpret it, and compare both with the field tables in the [draft messaging specification](../spec/messaging.md).
+The review compared the response B would send for each request in section 3 with A's interpretation under the field tables in the [messaging specification](../spec/messaging.md).
 
-- [ ] **Message kind and correlation** — For all three pairs, does B echo the `requestId`, and does A also check the expected response `type`? If both IDs in a pair are replaced with the string `"42"`, does A still identify the same message kind?
-- [ ] **Capability query (`q-01`)** — Can A find `summarize` in the `capabilities` array of `capabilities.response` and select it for the next request?
-- [ ] **Summary succeeds (`t-01`)** — Does B read `input.text`, and does A read a string from `result.text` when the response has status `succeeded`?
-- [ ] **Translation rejected (`t-02`)** — If A skips the capability query and requests `translate`, does B reject it for the same reason? Does A reach the same conclusion from `rejected` and `unsupported_capability` when the wording of `error.message` changes?
-- [ ] **Malformed or mismatched response** — If A receives `capabilities.response` for `t-01`, does it detect the mismatch? Does A identify a format error when a successful summary response lacks `result.text`, or when a response contains both `result` and `error`?
+- [x] **Message kind and correlation** — Across all three pairs, B echoed the ID and A checked both the ID and the expected response `type`. Replacing both IDs with the string `"42"` in each pair separately preserved the outcome.
+- [x] **Capability query (`q-01`)** — For `capabilities.request`, B returned `capabilities.response` with `["summarize"]`. A found the advertised capability in that array and selected it.
+- [x] **Summary succeeds (`t-01`)** — B read `input.text` and returned `task.response` with `succeeded` and a string in `result.text`. A matched the response to the summary request and read that string.
+- [x] **Translation rejected (`t-02`)** — Given the translation request alone, B could return `task.response` with `rejected` and `error.code` set to `unsupported_capability`. A recognized the reason both when the display message changed language and when B omitted it.
+- [x] **Malformed or mismatched response** — A left the summary request outstanding when given `capabilities.response` with ID `t-01`. A could identify a format error if `result.text` was missing, if the response contained both `result` and `error`, or if the status was unknown. In each case the task outcome remained unresolved.
 
-### 7.2. Decisions for the team
+These findings come from a local walkthrough of the six JSON examples and variations on their fields. The two-process test in section 6 remains to be run.
 
-- [ ] **Responsibilities and permissions** — Should A check permission to send the input and B handle execution authorization and model calls? Can B's model change, or an edge node take the central node's role as A, while preserving the exchange?
-- [ ] **Message names and identifiers** — Should we adopt the four `type` values and field names in section 1 of the specification? How should A distinguish outstanding requests to the same peer, and when may it reuse a completed request's identifier?
-- [ ] **Input fields** — Review types and required fields in section 2 of the specification. Should empty `input.text` be allowed? Decide whether to settle the requirement for `input.targetLanguage` and its language-code format now or when translation support is defined.
-- [ ] **Success and rejection formats** — Should success carry only `result` and rejection only `error` as their outcome payloads? Should `error.code` be required on rejection and the display text in `error.message` be optional?
-- [ ] **Exceptions** — How should a node handle unknown fields or error codes, unmatched responses, and malformed messages? For invalid input or execution failures, identify which rules the first implementation needs and which can be deferred.
-- [ ] **First implementation and acceptance criteria** — Should the first test use WebSocket and JSON? Is it sufficient for independently implemented nodes A and B on one machine to demonstrate the three outcomes in section 6?
+### 7.2. Questions for later reviews
 
-When reviewers disagree, record the relevant section, the example that led to different interpretations, and a proposed revision. After the review, update the specification with the agreed message rules. Record the reasoning behind technical choices in `adr/` and leave a question for the next review for each deferred item.
+- When invalid-input responses are specified, should an empty source string be accepted? Which errors should peers exchange for malformed requests or execution failures?
+- When translation is supported, must the requester supply a target language, and which language codes are valid?
+- How should peers negotiate versions, retry a request, and handle duplicate execution?
+- For the AI prototype, how will peers authenticate each other, protect the exchange, and verify that B executed the task with its model?
 
 ### 7.3. Review decision log
 
-The first review is pending. No protocol decisions have been recorded. During the review, add one row per topic. For an accepted proposal, record the rule to add to the specification. For a rejected proposal, record the reason. For a deferred one, record what information is still needed.
+The maintainer accepted the six decisions below on 2026-12-06 for the first local interoperability test. The walkthrough in section 7.1 verifies the examples. Implementation evidence for section 6 is still pending. [Messaging specification](../spec/messaging.md) · [ADR-0001](../adr/0001-local-message-exchange.md)
 
-| Topic | Outcome (accepted, rejected, or deferred) | Rationale | Document to update or open question |
-| --- | --- | --- | --- |
-| Transport and encoding for the first test | Awaiting review | | Should the two nodes use WebSocket and JSON for the first test? |
+| Topic | Outcome | Decision |
+| --- | --- | --- |
+| Roles and permissions | Accepted | A checks input transfer. B checks execution and return of the result. The test assumes permission for the sample passage. |
+| Message kinds and IDs | Accepted | Use the four message kinds and a fresh string ID per request on the connection. Match both the echoed ID and expected response kind. |
+| Input validation order | Accepted | Check the task request's common fields, then capability support, then the supported capability's input fields. Use nonempty sample text. |
+| Success and rejection | Accepted | A successful summary carries `result.text`. A rejection carries `error.code` and optionally `error.message`. The two outcome payloads are mutually exclusive. |
+| Unexpected messages | Accepted | Ignore extra fields on valid messages. Preserve unfamiliar rejection codes. Ignore unmatched replies, leave malformed replies unresolved, and skip malformed requests without execution. Keep diagnostics local. |
+| First implementation and acceptance | Accepted | Send one UTF-8 JSON object per WebSocket text message on a single loopback connection. Two independently implemented processes use a fixed summary and must demonstrate all three outcomes in section 6. |
