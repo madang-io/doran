@@ -10,3 +10,6 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Python bytecode caches
+__pycache__/

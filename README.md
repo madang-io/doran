@@ -17,7 +17,7 @@ The name comes from *doran-doran* (도란도란), a Korean expression for people
 
 Any node can ask a peer for help or carry out a task. A central node can coordinate several devices, and edge nodes can also work together directly.
 
-**The first local exchange has an accepted design and is awaiting implementation.** The Python PoC will connect two processes over loopback TCP. One will query its peer’s capabilities, request a summary, and recognize why a separate translation request was rejected. The subsequent AI prototype adds peer authentication and model execution.
+The Python PoC connects two processes over loopback TCP. The requester selects summarization from its peer’s advertised capabilities, reads a fixed summary, and identifies why its peer rejects a separate translation task. The subsequent AI prototype adds peer authentication and model execution. [Run the local exchange and tests](implementations/python/README.md)
 
 The long-term goal is for a node to choose a peer based on what it can do, the resources it has available, and whether policy allows the input to be sent there. If the cloud connection drops, devices should be able to continue local work that their policies allow.
 

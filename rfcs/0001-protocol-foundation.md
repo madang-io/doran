@@ -157,7 +157,7 @@ The review compared the response B would send for each request in section 3 with
 - [x] **Translation rejected (`t-02`)** — Given the translation request alone, B could return `task.response` with `rejected` and `error.code` set to `unsupported_capability`. A recognized the reason both when the display message changed language and when B omitted it.
 - [x] **Malformed or mismatched response** — A left the summary request outstanding when given `capabilities.response` with ID `t-01`. A could identify a format error if `result.text` was missing, if the response contained both `result` and `error`, or if the status was unknown. In each case the task outcome remained unresolved.
 
-These findings come from a local walkthrough of the six JSON examples and variations on their fields. The two-process test in section 6 remains to be run.
+These findings come from a local walkthrough of the six JSON examples and variations on their fields. The Python requester and executor subsequently passed the three outcomes in section 6 over loopback TCP. [Reproduce the local test](../implementations/python/README.md)
 
 ### 7.2. Questions for later reviews
 
@@ -168,7 +168,7 @@ These findings come from a local walkthrough of the six JSON examples and variat
 
 ### 7.3. Review decision log
 
-The maintainer accepted the six decisions below on 2026-12-06 for the first local interoperability test. The walkthrough in section 7.1 verifies the examples. Implementation evidence for section 6 is still pending. [Messaging specification](../spec/messaging.md) · [ADR-0001](../adr/0001-local-message-exchange.md)
+The maintainer accepted the six decisions below on 2026-12-06 for the first local interoperability test. [Messaging specification](../spec/messaging.md) · [ADR-0001](../adr/0001-local-message-exchange.md)
 
 | Topic | Outcome | Decision |
 | --- | --- | --- |
