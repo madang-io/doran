@@ -1,0 +1,15 @@
+/.idea
+
+# Operating system metadata
+.DS_Store
+._*
+Thumbs.db
+[Dd]esktop.ini
+
+# Editor swap and backup files
+*.swp
+*.swo
+*~
+
+# Python bytecode caches
+__pycache__/

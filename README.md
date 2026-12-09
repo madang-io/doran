@@ -1,1 +1,39 @@
-# doran
+<p align="center">
+  <img src=".github/assets/doran_github_140x140.png" width="140" alt="DORAN logo">
+</p>
+
+<h1 align="center">DORAN (도란)</h1>
+
+<p align="center"><em>Where AIs Talk.</em></p>
+
+<p align="center">DORAN is a proposed open protocol that lets cloud and edge AI nodes delegate tasks and exchange results across models and providers.</p>
+
+<p align="center">
+  <img src=".github/assets/madang_github_24x24.png" width="24" alt="">
+  A project by Madang (마당)
+</p>
+
+The name comes from *doran-doran* (도란도란), a Korean expression for people talking quietly together.
+
+Any node can ask a peer for help or carry out a task. A central node can coordinate several devices, and edge nodes can also work together directly.
+
+The Python PoC connects two processes over loopback TCP. The requester selects summarization from its peer’s advertised capabilities, reads a fixed summary, and identifies why its peer rejects a separate translation task. The subsequent AI prototype adds peer authentication and model execution. [Run the local exchange and tests](implementations/python/README.md)
+
+The long-term goal is for a node to choose a peer based on what it can do, the resources it has available, and whether policy allows the input to be sent there. If the cloud connection drops, devices should be able to continue local work that their policies allow.
+
+## Reading the design
+
+| Document | Question it addresses |
+| --- | --- |
+| [Project vision](docs/VISION.md) | What problem does DORAN address, and what will the first test cover? |
+| [Glossary](docs/GLOSSARY.md) | What do *model*, *node*, *capability*, and *task* mean here? |
+| [Architecture](docs/ARCHITECTURE.md) | What do the five layers cover in the local test and in the first AI prototype? |
+| [Design principles](docs/DESIGN-PRINCIPLES.md) | How should we compare two design proposals? |
+
+## Implementing the first exchange
+
+[Discuss the DORAN protocol on Discord →](https://discord.gg/SgnCJUbUGv)
+
+1. Use the six example messages and the three acceptance criteria to implement the requester and executor independently. [RFC-0001](rfcs/0001-protocol-foundation.md)
+2. Exchange one line of UTF-8 JSON per message and match each reply by ID and expected response kind. [Messaging specification](spec/messaging.md)
+3. Check that the receiver handles a line split across reads and several lines received together. [TCP binding decision](adr/0002-tcp-local-test.md)
