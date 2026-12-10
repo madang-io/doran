@@ -1,0 +1,77 @@
+[
+  {
+    "name": "unknown-nested-value",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"accept\",\"extra\":{\"future\":[1,{\"text\":\"ok\"}]}}",
+    "expected_request_id": "accept"
+  },
+  {
+    "name": "ordinary-binary64-rounding",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"rounding\",\"extra\":[0.1,1.7976931348623157e308]}",
+    "expected_request_id": "rounding"
+  },
+  {
+    "name": "escaped-surrogate-pair",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"\\ud83d\\ude00\",\"extra\":{\"\\ud83d\\udc4b\":\"\\ud83d\\ude00\"}}",
+    "expected_request_id": "😀"
+  },
+  {
+    "name": "decomposed-opaque-id",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"\\u1112\\u1161\\u11ab\"}",
+    "expected_request_id": "한"
+  },
+  {
+    "name": "composed-opaque-id",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"\\ud55c\"}",
+    "expected_request_id": "한"
+  },
+  {
+    "name": "duplicate-known-key",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"duplicate-known\",\"type\":\"capabilities.request\"}",
+    "expected_request_id": null
+  },
+  {
+    "name": "duplicate-nested-decoded-key",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"duplicate-nested\",\"extra\":[{\"a\":1,\"\\u0061\":2}]}",
+    "expected_request_id": null
+  },
+  {
+    "name": "unpaired-surrogate",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"surrogate\",\"extra\":\"\\ud800\"}",
+    "expected_request_id": null
+  },
+  {
+    "name": "noncharacter-name",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"noncharacter-name\",\"extra\":{\"\\ufdd0\":1}}",
+    "expected_request_id": null
+  },
+  {
+    "name": "noncharacter-value",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"noncharacter-value\",\"extra\":\"\\udbff\\udfff\"}",
+    "expected_request_id": null
+  },
+  {
+    "name": "binary64-overflow",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"overflow\",\"extra\":1e400}",
+    "expected_request_id": null
+  },
+  {
+    "name": "empty-request-id",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"\"}",
+    "expected_request_id": null
+  },
+  {
+    "name": "validate-before-dispatch",
+    "wire_json": "{\"type\":\"task.request\",\"requestId\":\"bad-translate\",\"capability\":\"translate\",\"input\":{},\"extra\":1e400}",
+    "expected_request_id": null
+  },
+  {
+    "name": "multilingual-content",
+    "wire_json": "{\"type\": \"capabilities.request\", \"requestId\": \"質問-سؤال\", \"extra\": {\"언어\": [\"مرحبا\", \"こんにちは\", \"🙂\"]}}",
+    "expected_request_id": "質問-سؤال"
+  },
+  {
+    "name": "exact-values-as-strings",
+    "wire_json": "{\"type\": \"capabilities.request\", \"requestId\": \"exact-strings\", \"extra\": {\"counter\": \"18446744073709551615\", \"decimal\": \"0.10000000000000000001\"}}",
+    "expected_request_id": "exact-strings"
+  }
+]
