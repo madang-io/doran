@@ -21,3 +21,20 @@ The manual suite checks executor behavior. Keep it out of default CI until
 the implementations adopt the profile. Requester response validation is
 covered separately in the implementation integration tests. Transport limits
 are outside the scope of the manual suite.
+
+## JSON profile follow-up cases
+
+`fixtures/json-profile-followup.json` adds executor cases for a leading
+UTF-8 BOM, exact decoded protocol strings and binary64 underflow. The same
+executor cases can run against any single-session TCP executor. The Python
+requester checks include an unmatched decomposed ID followed by an escaped
+spelling of the exact ID. They do not establish requester coverage in other
+languages.
+
+```sh
+python3 tests/conformance/check_json_profile_followup.py --executor python3 implementations/python/executor.py
+python3 tests/conformance/check_json_profile_followup.py --executor path/to/rust/executor
+python3 tests/conformance/check_json_profile_followup.py --python-requester-dir implementations/python
+```
+
+The follow-up suite is also manual and is not wired into default CI.
