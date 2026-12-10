@@ -17,6 +17,7 @@ python3 tests/conformance/check_json_profile.py tests/conformance/fixtures/json-
 python3 tests/conformance/check_json_profile.py tests/conformance/fixtures/json-profile.json node path/to/executor.js
 ```
 
-These cases target the proposed #13 rules. Keep them out of the default
-passing test suite until the implementations adopt the profile. They test
-executor behavior, not requester response handling or transport limits.
+The manual suite checks executor behavior. Keep it out of default CI until
+the implementations adopt the profile. Requester response validation is
+covered separately in the implementation integration tests. Transport limits
+are outside the scope of the manual suite.
