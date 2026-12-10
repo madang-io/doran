@@ -14,9 +14,10 @@ A checks permission to send the input to B before sending it. B checks permissio
 
 This profile applies to the initial JSON encoding of DORAN messages. It does not constrain their abstract data model or future encodings. A message in this encoding is a UTF-8 object conforming to [I-JSON (RFC 7493)](https://www.rfc-editor.org/rfc/rfc7493). Validate the entire object before interpreting any DORAN fields or dispatching a request. The profile applies recursively, including objects and strings inside unknown fields.
 
+- Senders MUST NOT add a UTF-8 byte order mark (BOM) before the JSON object. Receivers MUST treat a line beginning with the UTF-8 BOM bytes (`EF BB BF`) as malformed, rather than stripping the BOM. U+FEFF inside a JSON string is not a leading BOM.
 - Member names within the same object must be unique after decoding JSON escapes. Do not use first-wins or last-wins parsing.
 - Decoded member names and string values must not contain surrogate code points or Unicode noncharacters. A valid escaped surrogate pair represents one scalar value; it is allowed if that scalar is not a noncharacter.
-- A number that overflows the finite IEEE 754 binary64 range on conversion is malformed. Ordinary binary64 rounding, such as for `0.1`, is allowed. A field that requires exact values beyond binary64 precision should define a string representation in its schema.
+- A number that overflows the finite IEEE 754 binary64 range on conversion is malformed. Ordinary binary64 rounding is allowed, including underflow to zero (for example, `1e-400`). Underflow by itself does not make a JSON message malformed; capability schemas may still restrict the resulting value. A field that requires exact values beyond binary64 precision should define a string representation in its schema.
 
 A profile violation makes the entire message malformed, even in an unknown field. In this test B skips a malformed request, and A leaves the outcome of a malformed response unresolved. No capability rejection is sent for a malformed request. Valid unknown fields are ignored when interpreting the message.
 
@@ -36,7 +37,7 @@ Both fields below are required in every message.
 
 In the RFC examples, `q` in `q-01` stands for *query*, and `t` in `t-01` and `t-02` stands for *task*. These prefixes are reading aids. The receiver identifies the message kind from the `type` field.
 
-Compare decoded identifiers exactly, without Unicode normalization or case folding. Equivalent JSON escape spellings do not change an identifier.
+Compare decoded protocol strings exactly, without Unicode normalization or case folding. This applies to `requestId`, `type`, capability names (both `capability` and members of `capabilities`), `status`, and `error.code`. Equivalent JSON escape spellings represent the same decoded string. An unfamiliar error code in a valid rejection is preserved unchanged (section 3).
 
 A uses a fresh string ID for every request on the connection, including after a request completes. A matches a response only to an outstanding request on that connection with **both the same identifier and the expected response kind**. A ignores unmatched responses. A late duplicate for a completed request has no match. A `capabilities.response` carrying the ID of an outstanding `task.request` leaves that task pending.
 
