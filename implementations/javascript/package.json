@@ -1,0 +1,15 @@
+{
+  "name": "@madang-io/doran-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./executor.d.ts",
+      "default": "./executor.js"
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
