@@ -10,14 +10,24 @@ The receiver buffers bytes up to each LF, then decodes and parses that complete 
 
 A checks permission to send the input to B before sending it. B checks permission to execute for A before running the task and permission to send the result to A before returning it. The test assumes these permissions for the RFC sample passage and its summary.
 
+### JSON message profile
+
+This profile applies to the initial JSON encoding of DORAN messages. It does not constrain their abstract data model or future encodings. A message in this encoding is a UTF-8 object conforming to [I-JSON (RFC 7493)](https://www.rfc-editor.org/rfc/rfc7493). Validate the entire object before interpreting any DORAN fields or dispatching a request. The profile applies recursively, including objects and strings inside unknown fields.
+
+- Member names within the same object must be unique after decoding JSON escapes. Do not use first-wins or last-wins parsing.
+- Decoded member names and string values must not contain surrogate code points or Unicode noncharacters. A valid escaped surrogate pair represents one scalar value; it is allowed if that scalar is not a noncharacter.
+- A number that overflows the finite IEEE 754 binary64 range on conversion is malformed. Ordinary binary64 rounding, such as for `0.1`, is allowed. A field that requires exact values beyond binary64 precision should define a string representation in its schema.
+
+A profile violation makes the entire message malformed, even in an unknown field. In this test B skips a malformed request, and A leaves the outcome of a malformed response unresolved. No capability rejection is sent for a malformed request. Valid unknown fields are ignored when interpreting the message.
+
 ## 1. Message kinds and request–response matching
 
-One JSON object represents one message. Both fields below are required in every message.
+Both fields below are required in every message.
 
 | Field | JSON type | Meaning |
 | --- | --- | --- |
 | `type` | String | The message kind. Use one of the four values in the following table. |
-| `requestId` | String | A value chosen by A to distinguish its requests. B echoes the same string in the corresponding response. For a task request, it also identifies the task. |
+| `requestId` | Non-empty string | An opaque identifier chosen by A to distinguish its requests. B echoes the same decoded string in the corresponding response. For a task request, it also identifies the task. |
 
 | A → B request `type` | B → A response `type` | What A checks |
 | --- | --- | --- |
@@ -26,11 +36,13 @@ One JSON object represents one message. Both fields below are required in every 
 
 In the RFC examples, `q` in `q-01` stands for *query*, and `t` in `t-01` and `t-02` stands for *task*. These prefixes are reading aids. The receiver identifies the message kind from the `type` field.
 
+Compare decoded identifiers exactly, without Unicode normalization or case folding. Equivalent JSON escape spellings do not change an identifier.
+
 A uses a fresh string ID for every request on the connection, including after a request completes. A matches a response only to an outstanding request on that connection with **both the same identifier and the expected response kind**. A ignores unmatched responses. A late duplicate for a completed request has no match. A `capabilities.response` carrying the ID of an outstanding `task.request` leaves that task pending.
 
 ## 2. Capability queries and task request fields
 
-The two common fields suffice for `capabilities.request`. A dotted name in the table refers to a nested field. For example, `input.text` means the `text` field inside the `input` object. A required field must be present. Each field listed for a message must have the specified JSON type when present. A value of `null` does not satisfy a string or object requirement. Both nodes ignore unknown extra fields on otherwise valid messages.
+The two common fields suffice for `capabilities.request`. A dotted name in the table refers to a nested field. For example, `input.text` means the `text` field inside the `input` object. A required field must be present. Each field listed for a message must have the specified JSON type when present. A value of `null` does not satisfy a string or object requirement. After validating the whole message against the JSON profile, both nodes ignore unknown extra fields when interpreting it.
 
 | Message | Field | JSON type | Requirement | Meaning |
 | --- | --- | --- | --- | --- |
@@ -79,4 +91,4 @@ The local test passes when the two connected processes demonstrate all three out
 
 ## 5. Deferred decisions
 
-Handling empty source text, defining translation inputs and language codes, and sending peer-facing errors for invalid input, malformed messages, or execution failures require later decisions. Version negotiation and retries are also deferred. Peer authentication, protection between devices, and model execution belong to the subsequent AI prototype. [RFC follow-up questions](../rfcs/0001-protocol-foundation.md#72-questions-for-later-reviews)
+Handling empty source text, defining translation inputs and language codes, and sending peer-facing errors for invalid input, malformed messages, or execution failures require later decisions. Version negotiation and retries are also deferred. Message size and nesting depth limits are deferred to the limits RFC. Peer authentication, protection between devices, and model execution belong to the subsequent AI prototype. [RFC follow-up questions](../rfcs/0001-protocol-foundation.md#72-questions-for-later-reviews)
