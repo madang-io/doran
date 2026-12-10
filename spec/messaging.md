@@ -51,10 +51,10 @@ The two common fields suffice for `capabilities.request`. A dotted name in the t
 | `task.request` | `input` | Object | Required | Input for this task. The fields inside depend on the capability. |
 | `task.request` for `summarize` | `input.text` | String | Required | The text to summarize. The test uses the nonempty RFC passage. |
 
-A can send a task request without first querying B's capabilities. B processes each task request in this order.
+A can send a task request without first querying B's capabilities. B validates the entire JSON message against the JSON profile first, including all values inside `input`. If it passes, B processes the task request in this order.
 
 1. Validate `type` and `requestId` as specified in section 1. Check that `capability` is a string and `input` is an object.
-2. Check whether B supports the named capability. If it is unsupported, return `task.response` with the same ID, `status` set to `rejected`, and `error.code` set to `unsupported_capability`. This ends processing before B inspects fields inside `input`.
+2. Check whether B supports the named capability. If it is unsupported, return `task.response` with the same ID, `status` set to `rejected`, and `error.code` set to `unsupported_capability`. This ends processing without checking the capability-specific schema of `input`.
 3. For a supported capability, validate its input fields before execution. For `summarize`, B reads the string in `input.text`.
 
 For example, an otherwise valid `translate` request with `input` set to `{}` receives the same rejection as the RFC example containing `targetLanguage`. A request missing the `input` object fails step 1. B skips malformed requests without executing them. Diagnostics for malformed messages stay local in this test.
