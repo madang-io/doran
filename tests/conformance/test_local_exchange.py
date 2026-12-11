@@ -1,12 +1,14 @@
 import json
+import os
 from pathlib import Path
-import select
 import socket
 import subprocess
 import sys
 import unittest
 from contextlib import contextmanager
 from unittest.mock import Mock
+
+from check_json_profile import wait_for_port
 
 
 IMPLEMENTATION = Path(__file__).resolve().parents[2] / "implementations" / "python"
@@ -29,6 +31,7 @@ def node(name, *options):
     process = subprocess.Popen(
         [sys.executable, "-B", str(IMPLEMENTATION / (name + ".py")), *options],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
     )
     try:
         yield process
@@ -36,16 +39,6 @@ def node(name, *options):
         if process.poll() is None:
             process.kill()
         process.communicate(timeout=TIMEOUT)
-
-
-def executor_port(process):
-    ready, _, _ = select.select([process.stdout], [], [], TIMEOUT)
-    if not ready:
-        raise TimeoutError("Executor did not announce its port")
-    line = process.stdout.readline()
-    if not line:
-        raise RuntimeError(process.stderr.read())
-    return int(line)
 
 
 class FramingTests(unittest.TestCase):
@@ -70,7 +63,7 @@ class FramingTests(unittest.TestCase):
 class LocalExchangeTests(unittest.TestCase):
     def test_three_exchanges_between_separate_processes(self):
         with node("executor") as executor:
-            with node("requester", "--port", str(executor_port(executor))) as requester:
+            with node("requester", "--port", str(wait_for_port(executor.stdout, TIMEOUT))) as requester:
                 output, errors = requester.communicate(timeout=TIMEOUT)
                 self.assertEqual(requester.returncode, 0, errors)
             _, errors = executor.communicate(timeout=TIMEOUT)
@@ -91,7 +84,7 @@ class LocalExchangeTests(unittest.TestCase):
                 "input": {"text": PASSAGE}}
         unsupported = dict(task, capability="translate", input={}, requestId="43", extra=True)
         with node("executor") as executor:
-            with socket.create_connection((HOST, executor_port(executor)), TIMEOUT) as conn:
+            with socket.create_connection((HOST, wait_for_port(executor.stdout, TIMEOUT)), TIMEOUT) as conn:
                 # Include bad UTF-8, incomplete request fields, and an invalid summary.
                 conn.sendall(b'\xff\n[]\n' + packet({"type": "task.request"})
                              + packet(dict(task, input=None)) + packet(dict(task, input={})))
@@ -138,6 +131,69 @@ class LocalExchangeTests(unittest.TestCase):
                 output, errors = requester.communicate(timeout=TIMEOUT)
                 self.assertEqual(requester.returncode, 0, errors)
                 self.assertEqual(json.loads(output.splitlines()[1]), reply)
+
+
+    def test_requester_rejects_invalid_profile_without_consuming_request(self):
+        fixtures = json.loads(
+            (Path(__file__).parent / "fixtures/json-profile.json").read_text(encoding="utf-8")
+        )
+        names = {"duplicate-known-key", "duplicate-nested-decoded-key", "unpaired-surrogate",
+                 "noncharacter-name", "noncharacter-value", "binary64-overflow"}
+        cases = []
+        for case in fixtures:
+            if case["name"] not in names:
+                continue
+            wire = case["wire_json"].replace('"capabilities.request"', '"capabilities.response"')
+            prefix, separator, tail = wire.partition('"requestId":"')
+            self.assertTrue(separator)
+            _, closing, fields = tail.partition('"')
+            self.assertTrue(closing)
+            wire = prefix + separator + "q-01" + closing + fields
+            wire = wire[:-1] + ',"capabilities":["summarize","invalid-marker"]}'
+            cases.append((case["name"], wire.encode("utf-8") + b"\n"))
+        self.assertEqual({name for name, _ in cases}, names)
+        cases.append(("invalid-utf8", b'{"type":"capabilities.response","requestId":"q-01",'
+                      b'"capabilities":["summarize","invalid-marker"],"extra":"\xff"}\n'))
+        good = {"type": "capabilities.response", "requestId": "q-01",
+                "capabilities": ["summarize"], "extra": {"tag": "한국어🙂", "fraction": 0.1}}
+        for name, malformed in cases:
+            for valid_follows in (True, False):
+                with self.subTest(case=name, valid_follows=valid_follows):
+                    with socket.socket() as listener:
+                        listener.bind((HOST, 0))
+                        listener.listen(1)
+                        listener.settimeout(TIMEOUT)
+                        with node("requester", "--port", str(listener.getsockname()[1])) as requester:
+                            with listener.accept()[0] as conn, conn.makefile("rb") as stream:
+                                conn.settimeout(TIMEOUT)
+                                self.assertEqual(json.loads(stream.readline())["requestId"], "q-01")
+                                conn.sendall(malformed)
+                                if valid_follows:
+                                    conn.sendall(packet(good))
+                                    for status, payload in [
+                                        ("succeeded", {"result": {"text": SUMMARY}}),
+                                        ("rejected", {"error": {"code": "unsupported_capability"}}),
+                                    ]:
+                                        request = json.loads(stream.readline())
+                                        conn.sendall(packet({
+                                            "type": "task.response",
+                                            "requestId": request["requestId"],
+                                            "status": status,
+                                            **payload,
+                                        }))
+                                else:
+                                    conn.shutdown(socket.SHUT_WR)
+                                    # No further request may follow an invalid reply.
+                                    self.assertEqual(stream.readline(), b"")
+                            output, errors = requester.communicate(timeout=TIMEOUT)
+                    if valid_follows:
+                        self.assertEqual(requester.returncode, 0, errors)
+                        self.assertEqual(len(output.splitlines()), 3)
+                        self.assertEqual(json.loads(output.splitlines()[0]), good)
+                    else:
+                        self.assertNotEqual(requester.returncode, 0)
+                        self.assertEqual(output, "")
+                        self.assertIn("q-01 unresolved", errors)
 
 
 if __name__ == "__main__":

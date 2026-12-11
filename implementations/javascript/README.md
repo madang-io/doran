@@ -28,6 +28,6 @@ executor separately (requires Python 3 and Node.js):
 python3 implementations/javascript/test/check_python_interop.py
 ```
 
-This follows the RFC-0001 baseline. Strict I-JSON validation is intentionally
-deferred to the separately reviewed JSON profile. Do not expose this local
-proof of concept to untrusted network peers.
+The TCP executor validates the initial JSON profile before dispatch. See the
+[shared conformance cases](../../tests/conformance/README.md). Do not expose
+this local proof of concept to untrusted network peers.

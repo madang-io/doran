@@ -1,0 +1,41 @@
+name: Protocol conformance
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+permissions:
+  contents: read
+jobs:
+  loopback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run language tests and baseline interoperability
+        run: |
+          python3 -m unittest discover -s tests/conformance -v
+          cargo test --locked --manifest-path implementations/rust/Cargo.toml
+          cargo build --locked --manifest-path implementations/rust/Cargo.toml
+          node --test implementations/javascript/test/*.test.js
+          python3 implementations/javascript/test/check_python_interop.py
+      - name: Check the shared JSON profile for all TCP executors
+        run: |
+          fixture=tests/conformance/fixtures/json-profile.json
+          rust_executor=implementations/rust/target/debug/executor
+          python3 tests/conformance/check_json_profile.py "$fixture" python3 implementations/python/executor.py
+          python3 tests/conformance/check_json_profile.py "$fixture" "$rust_executor"
+          python3 tests/conformance/check_json_profile.py "$fixture" node implementations/javascript/tcp-executor.js
+          python3 tests/conformance/check_json_profile_followup.py --executor python3 implementations/python/executor.py
+          python3 tests/conformance/check_json_profile_followup.py --executor "$rust_executor"
+          python3 tests/conformance/check_json_profile_followup.py --executor node implementations/javascript/tcp-executor.js
+      - name: Check requester response validation in Python
+        run: python3 tests/conformance/check_json_profile_followup.py --python-requester-dir implementations/python

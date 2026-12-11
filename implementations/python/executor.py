@@ -12,7 +12,7 @@ SUMMARY = "금요일 회의에서 도란의 첫 통신 규칙을 논의한다."
 
 def respond(request):
     request_id = request.get("requestId")
-    if not isinstance(request_id, str):
+    if not isinstance(request_id, str) or not request_id:
         return None
     if request.get("type") == "capabilities.request":
         return {"type": "capabilities.response", "requestId": request_id,

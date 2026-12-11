@@ -4,12 +4,14 @@
 //! follows the order in `spec/messaging.md` section 2:
 //!
 //! 1. Validate `type`, `requestId`, `capability` and `input`.
-//! 2. Reject an unsupported capability before inspecting `input`.
+//! 2. Reject an unsupported capability before checking capability-specific input fields.
 //! 3. Validate the capability's own input fields, then run it.
 //!
+//! The complete line passes JSON profile validation before these steps.
 //! B skips malformed requests without executing them and without replying.
 //! The reason is reported to the caller so it can stay a local diagnostic.
 
+use crate::json_profile;
 use serde_json::{json, Map, Value};
 
 /// The rejection code for a capability this node does not support.
@@ -53,13 +55,13 @@ impl Executor {
         let Ok(text) = std::str::from_utf8(line) else {
             return Outcome::Ignored("line is not valid UTF-8");
         };
-        let Ok(Value::Object(message)) = serde_json::from_str::<Value>(text) else {
-            return Outcome::Ignored("line is not a JSON object");
+        let Ok(Value::Object(message)) = json_profile::decode(text) else {
+            return Outcome::Ignored("line is not a valid I-JSON object");
         };
         self.handle_message(&message)
     }
 
-    /// Handles one decoded message.
+    /// Handles one decoded message that has already passed JSON profile validation.
     pub fn handle_message(&self, message: &Map<String, Value>) -> Outcome {
         let Some(Value::String(kind)) = message.get("type") else {
             return Outcome::Ignored("type is missing or not a string");
@@ -67,6 +69,9 @@ impl Executor {
         let Some(Value::String(request_id)) = message.get("requestId") else {
             return Outcome::Ignored("requestId is missing or not a string");
         };
+        if request_id.is_empty() {
+            return Outcome::Ignored("requestId is empty");
+        }
         match kind.as_str() {
             "capabilities.request" => Outcome::Reply(json!({
                 "type": "capabilities.response",
@@ -87,7 +92,7 @@ impl Executor {
             return Outcome::Ignored("input is missing or not an object");
         };
 
-        // Step 2: reject unsupported work before looking inside `input`.
+        // Step 2: reject unsupported work before capability-specific input validation.
         let Some(capability) = self.capabilities.iter().find(|c| c.name == name) else {
             return Outcome::Reply(json!({
                 "type": "task.response",

@@ -13,14 +13,11 @@ From the repository root:
 ```sh
 python3 tests/conformance/check_json_profile.py tests/conformance/fixtures/json-profile.json python3 implementations/python/executor.py
 python3 tests/conformance/check_json_profile.py tests/conformance/fixtures/json-profile.json path/to/rust/executor
-# Once a Node.js executor exists, use the same fixture file:
-python3 tests/conformance/check_json_profile.py tests/conformance/fixtures/json-profile.json node path/to/executor.js
+python3 tests/conformance/check_json_profile.py tests/conformance/fixtures/json-profile.json node implementations/javascript/tcp-executor.js
 ```
 
-The manual suite checks executor behavior. Keep it out of default CI until
-the implementations adopt the profile. Requester response validation is
-covered separately in the implementation integration tests. Transport limits
-are outside the scope of the manual suite.
+This suite checks executor behavior. Requester response validation is checked
+separately. Transport limits are outside the scope of these cases.
 
 ## JSON profile follow-up cases
 
@@ -34,7 +31,9 @@ languages.
 ```sh
 python3 tests/conformance/check_json_profile_followup.py --executor python3 implementations/python/executor.py
 python3 tests/conformance/check_json_profile_followup.py --executor path/to/rust/executor
+python3 tests/conformance/check_json_profile_followup.py --executor node implementations/javascript/tcp-executor.js
 python3 tests/conformance/check_json_profile_followup.py --python-requester-dir implementations/python
 ```
 
-The follow-up suite is also manual and is not wired into default CI.
+The Protocol conformance workflow runs both executor suites, the Python
+requester checks and the baseline exchanges on a Linux runner.
