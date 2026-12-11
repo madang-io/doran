@@ -191,5 +191,110 @@
         "text": "control"
       }
     }
+  },
+  {
+    "name": "capabilities-response-cannot-complete-task",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"capabilities.response\",\"requestId\":\"t\",\"capabilities\":[\"summarize\"]}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  },
+  {
+    "name": "ambiguous-task-response-skipped",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"invalid\"},\"error\":{\"code\":\"unexpected\"}}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  },
+  {
+    "name": "unknown-task-status-skipped",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"pending\",\"result\":{\"text\":\"invalid\"}}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  },
+  {
+    "name": "success-without-summary-text-skipped",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{}}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  },
+  {
+    "name": "empty-response-id-skipped",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"\",\"status\":\"succeeded\",\"result\":{\"text\":\"invalid\"}}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
   }
 ]
