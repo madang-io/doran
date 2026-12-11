@@ -24,6 +24,15 @@ test("ignores invalid message shapes", () => {
   }]) assert.equal(handleRequest(request), undefined);
 });
 
+test("rejects empty request IDs and preserves non-empty opaque IDs", () => {
+  assert.equal(handleRequest({ type: "capabilities.request", requestId: "" }), undefined);
+  assert.equal(handleRequest({
+    type: "task.request", requestId: "", capability: "summarize", input: { text: "sample" },
+  }), undefined);
+  const requestId = " ";
+  assert.equal(handleRequest({ type: "capabilities.request", requestId }).requestId, requestId);
+});
+
 test("frames split UTF-8 and coalesced lines; ignores incomplete tail", async () => {
   const wire = Buffer.from('{"text":"회의"}\n{}\nunfinished');
   const split = wire.indexOf(Buffer.from("회")) + 1;
