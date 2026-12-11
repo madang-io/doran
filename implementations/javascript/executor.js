@@ -6,7 +6,7 @@ function isObject(value) {
 
 /** Handle a decoded RFC-0001 request; return undefined for malformed requests. */
 export function handleRequest(request) {
-  if (!isObject(request) || typeof request.requestId !== "string") return undefined;
+  if (!isObject(request) || typeof request.requestId !== "string" || request.requestId.length === 0) return undefined;
   const { type, requestId } = request;
   if (type === "capabilities.request") {
     return { type: "capabilities.response", requestId, capabilities: ["summarize"] };
