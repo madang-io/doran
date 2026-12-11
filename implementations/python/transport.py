@@ -1,6 +1,7 @@
 """LF-delimited UTF-8 JSON over a connected TCP socket."""
 
 import json
+import math
 import sys
 
 
@@ -11,6 +12,54 @@ def send_message(connection, message):
 
 def _invalid_constant(value):
     raise ValueError(f"Invalid JSON constant: {value}")
+
+
+def _finite_number(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("Number exceeds finite binary64 range")
+    return value
+
+
+def _finite_integer(text):
+    _finite_number(text)
+    return int(text)
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON member name")
+        result[key] = value
+    return result
+
+
+def _check_strings(value):
+    if isinstance(value, str):
+        for point in map(ord, value):
+            if (0xD800 <= point <= 0xDFFF or 0xFDD0 <= point <= 0xFDEF
+                    or (point & 0xFFFF) >= 0xFFFE):
+                raise ValueError("Invalid I-JSON code point")
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _check_strings(key)
+            _check_strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            _check_strings(item)
+
+
+def _decode_message(line):
+    value = json.loads(
+        line.decode("utf-8"),
+        parse_constant=_invalid_constant,
+        parse_float=_finite_number,
+        parse_int=_finite_integer,
+        object_pairs_hook=_unique_object,
+    )
+    _check_strings(value)
+    return value
 
 
 def receive_messages(connection):
@@ -26,7 +75,7 @@ def receive_messages(connection):
         for line in lines:
             pending.extend(line)
             try:
-                message = json.loads(pending.decode("utf-8"), parse_constant=_invalid_constant)
+                message = _decode_message(pending)
             except (ValueError, RecursionError):
                 message = None
             pending.clear()
