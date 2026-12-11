@@ -1,0 +1,195 @@
+[
+  {
+    "name": "leading-bom-response-skipped",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "﻿{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"invalid\"}}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  },
+  {
+    "name": "wrong-response-type-case-skipped",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"Task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"invalid\"}}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  },
+  {
+    "name": "wrong-status-case-skipped",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"Succeeded\",\"result\":{\"text\":\"invalid\"}}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  },
+  {
+    "name": "underflow-response-accepted",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"tiny\"},\"extra\":-1e-400}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "tiny"
+      }
+    }
+  },
+  {
+    "name": "unknown-error-code-preserved",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"rejected\",\"error\":{\"code\":\"Unsupported_Capability\"}}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "rejected",
+      "error": {
+        "code": "Unsupported_Capability"
+      }
+    }
+  },
+  {
+    "name": "request-id-is-exact-after-json-decoding",
+    "request": {
+      "type": "task.request",
+      "requestId": "한",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"한\",\"status\":\"succeeded\",\"result\":{\"text\":\"wrong-id\"}}",
+      "{\"type\":\"task.response\",\"requestId\":\"\\ud55c\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  },
+  {
+    "name": "advertised-capability-compared-exactly",
+    "request": {
+      "type": "capabilities.request",
+      "requestId": "q-01"
+    },
+    "wire_replies": [
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[\"Summarize\"]}"
+    ],
+    "expected": null
+  },
+  {
+    "name": "unfinished-final-frame-leaves-request-unresolved",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [],
+    "expected": null,
+    "partial_tail": "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+  },
+  {
+    "name": "invalid-unknown-field-skipped",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"invalid\"},\"extra\":1e400}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  },
+  {
+    "name": "duplicate-decoded-response-key-skipped",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"\\u0073tatus\":\"succeeded\",\"status\":\"succeeded\",\"result\":{\"text\":\"invalid\"}}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  }
+]
