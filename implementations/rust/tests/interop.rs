@@ -37,6 +37,7 @@ fn python_requester_reaches_all_three_outcomes() {
     let output = Command::new("python3")
         .arg("implementations/python/requester.py")
         .args(["--port", &port.to_string()])
+        .env("PYTHONIOENCODING", "utf-8")
         .current_dir(repository_root())
         .output()
         .expect("python3 runs the DORAN requester");
