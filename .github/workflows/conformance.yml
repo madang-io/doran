@@ -27,6 +27,8 @@ jobs:
           cargo build --locked --manifest-path implementations/rust/Cargo.toml
           node --test implementations/javascript/test/*.test.js
           python3 implementations/javascript/test/check_python_interop.py
+          python3 implementations/javascript/test/check_requester_interop.py --executor python3 implementations/python/executor.py
+          python3 implementations/javascript/test/check_requester_interop.py --executor implementations/rust/target/debug/executor
       - name: Check the shared JSON profile for all TCP executors
         run: |
           fixture=tests/conformance/fixtures/json-profile.json
@@ -37,5 +39,5 @@ jobs:
           python3 tests/conformance/check_json_profile_followup.py --executor python3 implementations/python/executor.py
           python3 tests/conformance/check_json_profile_followup.py --executor "$rust_executor"
           python3 tests/conformance/check_json_profile_followup.py --executor node implementations/javascript/tcp-executor.js
-      - name: Check requester response validation in Python
+      - name: Check shared requester response fixtures in Python
         run: python3 tests/conformance/check_json_profile_followup.py --python-requester-dir implementations/python
