@@ -2,18 +2,7 @@ import { createServer } from "node:net";
 import { handleRequest } from "./executor.js";
 import { receiveFrames } from "./framing.js";
 
-const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-
-// This is the initial RFC-0001 parser. The strict JSON profile can replace
-// this one function without changing framing or capability dispatch.
-function decodeFrame(frame) {
-  try {
-    return JSON.parse(utf8.decode(frame));
-  } catch (error) {
-    if (error instanceof SyntaxError || error instanceof TypeError) return undefined;
-    throw error;
-  }
-}
+import { decodeFrame } from "./json-profile.js";
 
 async function serve(socket) {
   for await (const frame of receiveFrames(socket)) {
