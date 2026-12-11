@@ -17,9 +17,31 @@ The name comes from *doran-doran* (도란도란), a Korean expression for people
 
 Any node can ask a peer for help or carry out a task. A central node can coordinate several devices, and edge nodes can also work together directly.
 
-The Python PoC connects two processes over loopback TCP. The requester selects summarization from its peer’s advertised capabilities, reads a fixed summary, and identifies why its peer rejects a separate translation task. The subsequent AI prototype adds peer authentication and model execution. [Run the local exchange and tests](implementations/python/README.md)
+The first proof of concept runs over loopback TCP. A Python requester can exchange messages with a Python, Rust, or Node.js executor.
 
 The long-term goal is for a node to choose a peer based on what it can do, the resources it has available, and whether policy allows the input to be sent there. If the cloud connection drops, devices should be able to continue local work that their policies allow.
+
+## Try the first exchange
+
+From the repository root, start either executor in a terminal:
+
+```sh
+# Node.js
+node implementations/javascript/tcp-executor.js
+
+# Or Rust
+cargo run --manifest-path implementations/rust/Cargo.toml --bin executor
+```
+
+The executor prints its local port. In a second terminal, replace `PORT` with that number and run:
+
+```sh
+python3 implementations/python/requester.py --port PORT
+```
+
+The requester discovers the summarization capability, receives a fixed Korean summary, and gets an `unsupported_capability` rejection for translation. This example checks protocol interoperability without calling a model.
+
+See [RFC-0001, Section 6](rfcs/0001-protocol-foundation.md#6-interoperability-acceptance-criteria) for the expected outcomes and the [Python](implementations/python/README.md), [Rust](implementations/rust/README.md), or [Node.js](implementations/javascript/README.md) guide for more examples.
 
 ## Reading the design
 
