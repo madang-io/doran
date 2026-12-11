@@ -1,0 +1,17 @@
+[package]
+name = "doran"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "Apache-2.0"
+description = "Rust implementation of the DORAN messaging rules for the RFC-0001 local exchange"
+repository = "https://github.com/madang-io/doran"
+publish = false
+
+[dependencies]
+serde_core = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[[bin]]
+name = "executor"
+path = "src/bin/executor.rs"

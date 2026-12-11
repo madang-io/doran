@@ -1,0 +1,68 @@
+[
+  {
+    "name": "leading-utf8-bom",
+    "wire_json": "\ufeff{\"type\":\"capabilities.request\",\"requestId\":\"bom\"}",
+    "expected_response": null
+  },
+  {
+    "name": "feff-inside-string",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"inner\",\"extra\":\"\\ufeff\"}",
+    "expected_response": {
+      "type": "capabilities.response",
+      "requestId": "inner",
+      "capabilities": [
+        "summarize"
+      ]
+    }
+  },
+  {
+    "name": "escaped-type-equivalence",
+    "wire_json": "{\"type\":\"capabilities.\\u0072equest\",\"requestId\":\"escaped\"}",
+    "expected_response": {
+      "type": "capabilities.response",
+      "requestId": "escaped",
+      "capabilities": [
+        "summarize"
+      ]
+    }
+  },
+  {
+    "name": "wrong-type-case",
+    "wire_json": "{\"type\":\"Capabilities.request\",\"requestId\":\"wrong-type\"}",
+    "expected_response": null
+  },
+  {
+    "name": "wrong-capability-case",
+    "wire_json": "{\"type\":\"task.request\",\"requestId\":\"wrong-capability\",\"capability\":\"Summarize\",\"input\":{\"text\":\"hello\"}}",
+    "expected_response": {
+      "type": "task.response",
+      "requestId": "wrong-capability",
+      "status": "rejected",
+      "error": {
+        "code": "unsupported_capability"
+      }
+    }
+  },
+  {
+    "name": "underflow-positive",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"tiny-pos\",\"extra\":1e-400}",
+    "expected_response": {
+      "type": "capabilities.response",
+      "requestId": "tiny-pos",
+      "capabilities": [
+        "summarize"
+      ]
+    }
+  },
+  {
+    "name": "underflow-negative",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"tiny-neg\",\"extra\":-1e-400}",
+    "expected_response": {
+      "type": "capabilities.response",
+      "requestId": "tiny-neg",
+      "capabilities": [
+        "summarize"
+      ]
+    }
+  }
+]

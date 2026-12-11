@@ -1,0 +1,43 @@
+# Rust executor
+
+This is DORAN's second implementation. It provides the executing node (B) for the RFC-0001 local exchange and was written from [`spec/messaging.md`](../../spec/messaging.md) and [RFC-0001](../../rfcs/0001-protocol-foundation.md), separately from the Python reference implementation. Running the Python requester against it is the interoperability check in RFC-0001 section 6.
+
+## Run the exchange
+
+Build and start the executor from the repository root with Rust 1.75 or later. It prints its assigned port once it is listening on IPv4 loopback, serves one connection, and exits when the requester closes it.
+
+```sh
+cargo run --manifest-path implementations/rust/Cargo.toml --bin executor
+```
+
+In a second terminal, replace PORT with that number.
+
+```sh
+python3 implementations/python/requester.py --port PORT
+```
+
+The requester prints the three outcomes in order: `summarize` in the capability list, the fixed Korean summary for `t-01`, and a rejection of `t-02` with code `unsupported_capability`. It exits with status 0 when all three are present.
+
+## Run the tests
+
+```sh
+cargo test --manifest-path implementations/rust/Cargo.toml
+```
+
+| Test | What it checks |
+| --- | --- |
+| `framing` unit tests | Two messages in one read, a line split inside a UTF-8 character, one byte at a time, and bytes without a final LF |
+| `executor` unit tests | The three RFC examples, rejection before inspecting `input`, skipped malformed requests (missing or `null` fields, wrong types, non-object lines, invalid UTF-8), unknown extra fields and exact `requestId` echo |
+| `python_requester_reaches_all_three_outcomes` | Runs `implementations/python/requester.py` against the Rust executor over loopback TCP. Needs `python3` on the path |
+| `answers_split_and_coalesced_lines_and_skips_malformed_ones` | Sends malformed, coalesced and split lines over a real socket and checks which requests get replies |
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `src/framing.rs` | LF-delimited framing on bytes, without I/O |
+| `src/executor.rs` | Request validation in the order of `spec/messaging.md` section 2, and the RFC-0001 `summarize` capability with the fixed summary |
+| `src/bin/executor.rs` | The TCP executor process |
+| `tests/interop.rs` | End-to-end tests over loopback TCP |
+
+Framing and message handling do no I/O, so the same code can later run behind other transports, such as a serial link on a microcontroller. A build without the standard library for microcontrollers, and limits such as maximum message size, follow once DORAN specifies them. [Issue #9](https://github.com/madang-io/doran/issues/9)
