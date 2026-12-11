@@ -76,56 +76,28 @@ def response_matches(message, want):
 def python_requester_results(directory):
     sys.path.insert(0, str(directory.resolve()))
     requester = importlib.import_module("requester")
-    valid = '{"type":"task.response","requestId":"t","status":"succeeded","result":{"text":"control"}}'
-    request = {"type": "task.request", "requestId": "t", "capability": "summarize", "input": {"text": "sample"}}
-    cases = [
-        ("leading-bom-response-skipped", '\ufeff' + valid.replace('"control"', '"invalid"'), "control"),
-        ("wrong-response-type-case-skipped", valid.replace('"task.response"', '"Task.response"').replace('"control"', '"invalid"'), "control"),
-        ("wrong-status-case-skipped", valid.replace('"succeeded"', '"Succeeded"').replace('"control"', '"invalid"'), "control"),
-        ("underflow-response-accepted", valid.replace('"control"}', '"tiny"},"extra":-1e-400'), "tiny"),
-        ("unknown-error-code-preserved", '{"type":"task.response","requestId":"t","status":"rejected","error":{"code":"Unsupported_Capability"}}', "Unsupported_Capability"),
-    ]
-    for name, raw, expected in cases:
+    fixtures = FIXTURES.with_name("requester-responses.json")
+    for case in json.loads(fixtures.read_text(encoding="utf-8")):
+        request = case["request"]
+        wire = "".join(line + "\n" for line in case["wire_replies"]) + case.get("partial_tail", "")
         a, b = socket.socketpair()
         with a, b, redirect_stderr(StringIO()):
             a.settimeout(5)
-            b.sendall((raw + "\n" + valid + "\n").encode("utf-8"))
+            b.sendall(wire.encode("utf-8"))
             b.shutdown(socket.SHUT_WR)
-            response = requester.exchange(a, requester.receive_messages(a), request)
-        actual = (response["error"]["code"] if response["status"] == "rejected"
-                  else response["result"]["text"])
-        yield name, actual == expected
-
-    # A different decoded ID must not complete the request. An equivalent
-    # escape spelling of the original ID must still resolve it.
-    original_id = "\ud55c"
-    decomposed_id = "\u1112\u1161\u11ab"
-    wrong_id_reply = valid.replace('"t"', json.dumps(decomposed_id, ensure_ascii=False))
-    wrong_id_reply = wrong_id_reply.replace('"control"', '"wrong-id"')
-    escaped_id_reply = valid.replace('"t"', json.dumps(original_id, ensure_ascii=True))
-    a, b = socket.socketpair()
-    with a, b, redirect_stderr(StringIO()):
-        a.settimeout(5)
-        b.sendall((wrong_id_reply + "\n" + escaped_id_reply + "\n").encode("utf-8"))
-        b.shutdown(socket.SHUT_WR)
-        response = requester.exchange(
-            a, requester.receive_messages(a), dict(request, requestId=original_id)
-        )
-    yield "request-id-is-exact-after-json-decoding", (
-        response["requestId"] == original_id and response["result"]["text"] == "control"
-    )
-
-    a, b = socket.socketpair()
-    with a, b, redirect_stderr(StringIO()):
-        a.settimeout(5)
-        b.sendall(b'{"type":"capabilities.response","requestId":"q-01","capabilities":["Summarize"]}\n')
-        b.shutdown(socket.SHUT_WR)
-        try:
-            next(requester.run(a))
-        except ValueError as exc:
-            yield "advertised-capability-compared-exactly", str(exc) == "Peer did not advertise summarize"
-        else:
-            yield "advertised-capability-compared-exactly", False
+            try:
+                if request["type"] == "capabilities.request":
+                    reply = next(requester.run(a))
+                else:
+                    reply = requester.exchange(a, requester.receive_messages(a), request)
+            except ValueError as exc:
+                expected_error = ("Peer did not advertise summarize" if request["type"] == "capabilities.request"
+                                  else f"Connection closed with request {request['requestId']} unresolved")
+                yield case["name"], case["expected"] is None and str(exc) == expected_error
+                continue
+        expected = case["expected"]
+        yield case["name"], (expected is not None and reply["requestId"] == request["requestId"]
+                             and all(reply.get(key) == value for key, value in expected.items()))
 
 
 def main():
