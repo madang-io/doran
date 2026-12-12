@@ -73,5 +73,35 @@
     "name": "exact-values-as-strings",
     "wire_json": "{\"type\": \"capabilities.request\", \"requestId\": \"exact-strings\", \"extra\": {\"counter\": \"18446744073709551615\", \"decimal\": \"0.10000000000000000001\"}}",
     "expected_request_id": "exact-strings"
+  },
+  {
+    "name": "depth-32-arrays",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"depth-32-arrays\",\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+    "expected_request_id": "depth-32-arrays"
+  },
+  {
+    "name": "depth-33-arrays",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"depth-33-arrays\",\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+    "expected_request_id": null
+  },
+  {
+    "name": "depth-32-objects",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"depth-32-objects\",\"extra\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}",
+    "expected_request_id": "depth-32-objects"
+  },
+  {
+    "name": "depth-33-objects",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"depth-33-objects\",\"extra\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}",
+    "expected_request_id": null
+  },
+  {
+    "name": "depth-33-inside-task-input",
+    "wire_json": "{\"type\":\"task.request\",\"requestId\":\"depth-33-input\",\"capability\":\"summarize\",\"input\":{\"text\":\"x\",\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}",
+    "expected_request_id": null
+  },
+  {
+    "name": "brackets-inside-strings-do-not-count",
+    "wire_json": "{\"type\":\"capabilities.request\",\"requestId\":\"brackets-in-string\",\"extra\":\"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{\"}",
+    "expected_request_id": "brackets-in-string"
   }
 ]
