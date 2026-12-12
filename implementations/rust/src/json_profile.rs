@@ -1,12 +1,18 @@
 //! Decode a JSON value without silently collapsing duplicate member names.
 
-use serde_core::de::{self, MapAccess, SeqAccess, Visitor};
-use serde_core::{Deserialize, Deserializer};
+use serde_core::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
+use serde_core::Deserializer;
 use serde_json::{map::Entry, Map, Number, Value};
 use std::fmt;
 
+/// Objects and arrays may nest this deep, counting the message object as 1.
+pub(crate) const MAX_DEPTH: usize = 32;
+
 pub(crate) fn decode(text: &str) -> serde_json::Result<Value> {
-    serde_json::from_str::<Checked>(text).map(|checked| checked.0)
+    let mut deserializer = serde_json::Deserializer::from_str(text);
+    let value = Checked { depth: 0 }.deserialize(&mut deserializer)?;
+    deserializer.end()?;
+    Ok(value)
 }
 
 fn legal_text(text: &str) -> bool {
@@ -16,15 +22,34 @@ fn legal_text(text: &str) -> bool {
     })
 }
 
-struct Checked(Value);
+/// Decodes one value whose enclosing containers are `depth` levels deep.
+#[derive(Clone, Copy)]
+struct Checked {
+    depth: usize,
+}
 
-impl<'de> Deserialize<'de> for Checked {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_any(ProfileVisitor).map(Checked)
+impl<'de> DeserializeSeed<'de> for Checked {
+    type Value = Value;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Value, D::Error> {
+        deserializer.deserialize_any(ProfileVisitor { depth: self.depth })
     }
 }
 
-struct ProfileVisitor;
+struct ProfileVisitor {
+    depth: usize,
+}
+
+impl ProfileVisitor {
+    /// The seed for values inside this container, or an error past MAX_DEPTH.
+    fn inner<E: de::Error>(&self) -> Result<Checked, E> {
+        let depth = self.depth + 1;
+        if depth > MAX_DEPTH {
+            return Err(E::custom("JSON nesting exceeds the maximum depth"));
+        }
+        Ok(Checked { depth })
+    }
+}
 
 impl<'de> Visitor<'de> for ProfileVisitor {
     type Value = Value;
@@ -63,14 +88,16 @@ impl<'de> Visitor<'de> for ProfileVisitor {
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
+        let inner = self.inner()?;
         let mut values = Vec::new();
-        while let Some(Checked(v)) = seq.next_element()? {
+        while let Some(v) = seq.next_element_seed(inner)? {
             values.push(v);
         }
         Ok(Value::Array(values))
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut entries: A) -> Result<Value, A::Error> {
+        let inner = self.inner()?;
         // Use a map with an entry API to detect duplicates before replacing any value.
         let mut values = Map::new();
         while let Some(key) = entries.next_key::<String>()? {
@@ -82,7 +109,7 @@ impl<'de> Visitor<'de> for ProfileVisitor {
                     return Err(de::Error::custom("duplicate JSON member name"));
                 }
                 Entry::Vacant(entry) => {
-                    entry.insert(entries.next_value::<Checked>()?.0);
+                    entry.insert(entries.next_value_seed(inner)?);
                 }
             }
         }

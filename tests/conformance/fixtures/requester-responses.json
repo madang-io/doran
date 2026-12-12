@@ -296,5 +296,47 @@
         "text": "control"
       }
     }
+  },
+  {
+    "name": "depth-33-response-skipped",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"too deep\"},\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "control"
+      }
+    }
+  },
+  {
+    "name": "depth-32-response-accepted",
+    "request": {
+      "type": "task.request",
+      "requestId": "t",
+      "capability": "summarize",
+      "input": {
+        "text": "sample"
+      }
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"deep enough\"},\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+      "{\"type\":\"task.response\",\"requestId\":\"t\",\"status\":\"succeeded\",\"result\":{\"text\":\"control\"}}"
+    ],
+    "expected": {
+      "status": "succeeded",
+      "result": {
+        "text": "deep enough"
+      }
+    }
   }
 ]

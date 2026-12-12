@@ -1,3 +1,6 @@
+// Objects and arrays may nest this deep, counting the message object as 1.
+export const MAX_DEPTH = 32;
+
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 function validString(value) {
@@ -23,8 +26,10 @@ export function decodeFrame(frame) {
     const stack = [];
     for (const match of text.matchAll(tokens)) {
       const token = match[0];
-      if (token === "{") stack.push(new Set());
-      else if (token === "[") stack.push(null);
+      if (token === "{" || token === "[") {
+        stack.push(token === "{" ? new Set() : null);
+        if (stack.length > MAX_DEPTH) return undefined;
+      }
       else if (token === "}" || token === "]") stack.pop();
       else if (token[0] === '"') {
         const value = JSON.parse(token);
