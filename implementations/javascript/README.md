@@ -31,3 +31,19 @@ python3 implementations/javascript/test/check_python_interop.py
 The TCP executor validates the initial JSON profile before dispatch. See the
 [shared conformance cases](../../tests/conformance/README.md). Do not expose
 this local proof of concept to untrusted network peers.
+
+## Run the Node.js requester
+
+Start the [Python](../python/README.md) or [Rust](../rust/README.md) executor
+and note the local port it prints. From the repository root, replace
+`PORT` with that number:
+
+```sh
+node implementations/javascript/tcp-requester.js --port PORT
+```
+
+The requester uses plain JavaScript and runs the three RFC-0001 exchanges:
+capability discovery, a fixed summary, and rejection of translation.
+It validates the entire response before comparing the decoded request ID.
+`node --test implementations/javascript/test/requester.test.js` exercises the
+same response fixtures as the Python requester.
