@@ -70,8 +70,10 @@ def _decode_message(line):
     return value
 
 
-def receive_messages(connection):
+def receive_messages(connection, *, scope=lambda: None):
+    """Keep each line in the scope that was active when its first bytes were read."""
     pending = bytearray()
+    line_scope = None
     while True:
         chunk = connection.recv(8192)
         if not chunk:
@@ -79,8 +81,17 @@ def receive_messages(connection):
                 print("Incomplete final line ignored", file=sys.stderr)
             return
 
+        # The caller can advance to another request while this generator is paused.
+        read_scope = scope()
+        if not pending:
+            line_scope = read_scope
         *lines, tail = chunk.split(b"\n")
         for line in lines:
+            started_in = line_scope
+            line_scope = read_scope
+            if started_in != scope():
+                pending.clear()
+                continue
             pending.extend(line)
             try:
                 message = _decode_message(pending)

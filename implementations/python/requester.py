@@ -43,22 +43,25 @@ def exchange(connection, replies, request):
 
 
 def run(connection):
-    replies = receive_messages(connection)
-    capabilities = exchange(connection, replies, {"type": "capabilities.request", "requestId": "q-01"})
+    request_id = "q-01"
+    replies = receive_messages(connection, scope=lambda: request_id)
+    capabilities = exchange(connection, replies, {"type": "capabilities.request", "requestId": request_id})
     if "summarize" not in capabilities["capabilities"]:
         raise ValueError("Peer did not advertise summarize")
     yield capabilities
 
+    request_id = "t-01"
     summary = exchange(connection, replies, {
-        "type": "task.request", "requestId": "t-01",
+        "type": "task.request", "requestId": request_id,
         "capability": "summarize", "input": {"text": PASSAGE},
     })
     if summary["status"] == "rejected":
         raise ValueError(f"Summary rejected: {summary['error']['code']}")
     yield summary
 
+    request_id = "t-02"
     translation = exchange(connection, replies, {
-        "type": "task.request", "requestId": "t-02",
+        "type": "task.request", "requestId": request_id,
         "capability": "translate", "input": {"text": PASSAGE, "targetLanguage": "en"},
     })
     if translation["status"] != "rejected":
