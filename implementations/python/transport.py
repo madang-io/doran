@@ -4,6 +4,9 @@ import json
 import math
 import sys
 
+# Objects and arrays may nest this deep, counting the message object as 1.
+MAX_DEPTH = 32
+
 
 def send_message(connection, message):
     line = json.dumps(message, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
@@ -35,19 +38,24 @@ def _unique_object(pairs):
     return result
 
 
-def _check_strings(value):
+def _check_value(value, depth=0):
+    """Reject invalid code points and nesting deeper than MAX_DEPTH."""
     if isinstance(value, str):
         for point in map(ord, value):
             if (0xD800 <= point <= 0xDFFF or 0xFDD0 <= point <= 0xFDEF
                     or (point & 0xFFFF) >= 0xFFFE):
                 raise ValueError("Invalid I-JSON code point")
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            _check_strings(key)
-            _check_strings(item)
-    elif isinstance(value, list):
-        for item in value:
-            _check_strings(item)
+    elif isinstance(value, (dict, list)):
+        depth += 1
+        if depth > MAX_DEPTH:
+            raise ValueError("JSON nesting exceeds the maximum depth")
+        if isinstance(value, dict):
+            for key, item in value.items():
+                _check_value(key, depth)
+                _check_value(item, depth)
+        else:
+            for item in value:
+                _check_value(item, depth)
 
 
 def _decode_message(line):
@@ -58,7 +66,7 @@ def _decode_message(line):
         parse_int=_finite_integer,
         object_pairs_hook=_unique_object,
     )
-    _check_strings(value)
+    _check_value(value)
     return value
 
 
