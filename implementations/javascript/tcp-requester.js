@@ -28,8 +28,6 @@ export async function exchange(connection, frames, request) {
   await new Promise((resolve, reject) => {
     connection.write(JSON.stringify(request) + "\n", (error) => error ? reject(error) : resolve());
   });
-  // A single iterator serves the whole connection. Calling return() when one
-  // request completes would discard any remaining frames in the same chunk.
   for (;;) {
     const { done, value } = await frames.next();
     if (done) throw new Error(`Connection closed with request ${request.requestId} unresolved`);
@@ -39,24 +37,27 @@ export async function exchange(connection, frames, request) {
 }
 
 export async function* run(connection) {
-  const frames = receiveFrames(connection);
+  let requestId = "q-01";
+  const frames = receiveFrames(connection, () => requestId);
   try {
     const capabilities = await exchange(connection, frames, {
-      type: "capabilities.request", requestId: "q-01",
+      type: "capabilities.request", requestId,
     });
     if (!capabilities.capabilities.includes("summarize")) {
       throw new Error("Peer did not advertise summarize");
     }
     yield capabilities;
 
+    requestId = "t-01";
     const summary = await exchange(connection, frames, {
-      type: "task.request", requestId: "t-01", capability: "summarize", input: { text: PASSAGE },
+      type: "task.request", requestId, capability: "summarize", input: { text: PASSAGE },
     });
     if (summary.status !== "succeeded") throw new Error(`Summary rejected: ${summary.error.code}`);
     yield summary;
 
+    requestId = "t-02";
     const translation = await exchange(connection, frames, {
-      type: "task.request", requestId: "t-02",
+      type: "task.request", requestId,
       capability: "translate", input: { text: PASSAGE, targetLanguage: "en" },
     });
     if (translation.status !== "rejected" || translation.error.code !== "unsupported_capability") {
