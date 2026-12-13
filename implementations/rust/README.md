@@ -40,4 +40,4 @@ cargo test --manifest-path implementations/rust/Cargo.toml
 | `src/bin/executor.rs` | The TCP executor process |
 | `tests/interop.rs` | End-to-end tests over loopback TCP |
 
-Framing and message handling do no I/O, so the same code can later run behind other transports, such as a serial link on a microcontroller. A build without the standard library for microcontrollers, and limits such as maximum message size, follow once DORAN specifies them. [Issue #9](https://github.com/madang-io/doran/issues/9)
+Framing and message handling do no I/O, so the same code can later run behind other transports, such as a serial link on a microcontroller. Follow the [microcontroller Rust core proposal (#32)](https://github.com/madang-io/doran/issues/32) and the [interoperability limits proposal (#31)](https://github.com/madang-io/doran/issues/31) for this work.
