@@ -17,21 +17,23 @@ for (const { name, request, wire_replies: replies, partial_tail: tail = "", expe
     const conn = Readable.from(Array.from(wire, (byte) => Buffer.from([byte])));
     const sent = [];
     conn.write = (line, done) => { sent.push(line); done(); };
-    if (request.type === "capabilities.request") {
-      await assert.rejects(run(conn).next(), /Peer did not advertise summarize/);
-    } else {
-      const frames = receiveFrames(conn);
-      try {
-        if (expected === null) {
-          await assert.rejects(exchange(conn, frames, request), /Connection closed .* unresolved/);
-        } else {
-          const reply = await exchange(conn, frames, request);
-          assert.equal(reply.requestId, request.requestId);
-          for (const [key, value] of Object.entries(expected)) assert.deepEqual(reply[key], value);
-        }
-      } finally {
-        await frames.return();
+    const discovery = request.type === "capabilities.request";
+    const responses = discovery ? run(conn) : receiveFrames(conn);
+    try {
+      const pending = discovery
+        ? responses.next().then(({ value }) => value)
+        : exchange(conn, responses, request);
+      if (expected === null) {
+        await assert.rejects(pending, discovery
+          ? /Peer did not advertise summarize/
+          : /Connection closed .* unresolved/);
+      } else {
+        const reply = await pending;
+        assert.equal(reply.requestId, request.requestId);
+        for (const [key, value] of Object.entries(expected)) assert.deepEqual(reply[key], value);
       }
+    } finally {
+      await responses.return();
     }
     assert.deepEqual(sent, [JSON.stringify(request) + "\n"]);
   });
