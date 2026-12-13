@@ -1,6 +1,6 @@
 # Doran core and extension compatibility
 
-Status: Proposed · Doran #27
+Status: Accepted · Doran #27
 
 ## Core version
 
