@@ -34,7 +34,7 @@ def fake_summary(text, request_id, mode, delay_ms, wait_for_release):
     return f"Mock: {text.splitlines()[0][:80] if text else ''}"
 
 
-def serve(connection, mode, delay_ms, wait_for_release):
+def serve(connection, summarize):
     for request in receive_messages(connection):
         response = respond(request)  # Reuse RFC validation and the existing unsupported reply.
         if response is None:
@@ -46,8 +46,7 @@ def serve(connection, mode, delay_ms, wait_for_release):
         request_id = response["requestId"]
         if response["status"] == "succeeded":
             try:
-                summary = fake_summary(request["input"]["text"], request_id, mode,
-                                       delay_ms, wait_for_release)
+                summary = summarize(request["input"]["text"], request_id)
             except ModelError:
                 log("model_error", request_id)
                 return  # Closing this one-task connection is not a new wire error.
@@ -61,6 +60,16 @@ def serve(connection, mode, delay_ms, wait_for_release):
         return
 
 
+def serve_once(summarize):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        print(listener.getsockname()[1], flush=True)
+        connection, _ = listener.accept()
+    with connection:
+        serve(connection, summarize)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("success", "error", "delay"), default="success")
@@ -71,13 +80,9 @@ def main():
         parser.error("--delay-ms must be between 0 and 60000")
     if args.wait_for_release and args.mode != "delay":
         parser.error("--wait-for-release requires --mode delay")
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
-        listener.bind(("127.0.0.1", 0))
-        listener.listen(1)
-        print(listener.getsockname()[1], flush=True)
-        connection, _ = listener.accept()
-    with connection:
-        serve(connection, args.mode, args.delay_ms, args.wait_for_release)
+    serve_once(lambda text, request_id: fake_summary(
+        text, request_id, args.mode, args.delay_ms, args.wait_for_release
+    ))
 
 
 if __name__ == "__main__":
