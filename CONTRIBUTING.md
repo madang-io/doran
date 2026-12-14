@@ -10,9 +10,17 @@ Under section 5, contributions you intentionally submit for inclusion in DORAN a
 
 ## Review or propose a change
 
-- **Report an ambiguity.** Name the document and section, give the smallest example that shows the problem, and explain the two possible readings. For an implementation bug, give the steps, the expected result, and what you observed. Use fictional inputs in shared examples.
-- **Correct the documentation.** English is the default language for DORAN documentation. Fix wording, links, and examples directly in the affected document.
-- **Propose a protocol change.** Describe the behavior in the relevant RFC with a request and the response its sender should expect. For the first review, record the outcome in RFC-0001 §7.3. Put agreed rules in `spec/`, record the reasoning behind technical choices in `adr/`, and leave deferred questions in the RFC. [RFC-0001](rfcs/0001-protocol-foundation.md)
+A question, a problem or a small example is enough to [start a discussion in an issue](https://github.com/madang-io/doran/issues/new). You can take part without writing code, owning hardware or drafting an RFC. Opening a proposal doesn't commit you to implementing or testing it.
+
+- **Report an ambiguity.** A section reference or an example of two possible interpretations helps. For a bug, share what you expected and what happened. If you already have steps to reproduce it, include them. Use fictional inputs in shared examples.
+- **Correct the documentation.** English is the default language for DORAN documentation. A small PR that fixes wording, links or examples is welcome.
+- **Propose a protocol change.** Describe what you want a node to do and why. For example, what should a requester learn if a connection closes before a reply arrives?
+
+### How a proposal moves forward
+
+A maintainer will summarize the problem and explain which decision is open. Together we’ll agree on the evidence needed before adoption and who is available to help. If a check needs an independent implementation or a particular board, it can stay open until someone volunteers.
+
+When we agree on a direction, a maintainer or volunteer drafts the request and expected response in the relevant RFC and links back to the original contribution. See [RFC-0001 §7.3](rfcs/0001-protocol-foundation.md#73-review-decision-log) for an example of a decision log. Agreed rules go in `spec/`, the reasoning behind technical choices goes in `adr/`, and deferred questions stay in the RFC. The maintainer summarizes the decision and any remaining work in the original issue.
 
 ## Verify the change locally
 
