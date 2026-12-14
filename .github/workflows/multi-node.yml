@@ -1,0 +1,57 @@
+name: Multi-node example
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'examples/multi_node.py'
+      - 'examples/test_multi_node.py'
+      - 'implementations/python/**'
+      - '.github/workflows/multi-node.yml'
+  push:
+    branches: [develop, main]
+    paths:
+      - 'examples/multi_node.py'
+      - 'examples/test_multi_node.py'
+      - 'implementations/python/**'
+      - '.github/workflows/multi-node.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  routing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+
+      # Remove the two preview steps once #58 lands and rerun before review.
+      - name: Preview the two example files from a pinned commit of PR 58
+        id: preview
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.draft &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.head_ref == 'feature/multi-node-ci' &&
+          hashFiles('examples/multi_node.py', 'examples/test_multi_node.py') == ''
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: a25f87a1156160dd31adbabe907036449983b782
+          persist-credentials: false
+          path: preview
+          sparse-checkout: |
+            examples/multi_node.py
+            examples/test_multi_node.py
+          sparse-checkout-cone-mode: false
+      - name: Stage only the example and its tests alongside the current Python implementation
+        if: steps.preview.outcome == 'success'
+        run: cp preview/examples/{multi_node,test_multi_node}.py examples/
+
+      - name: Check task delivery and lost replies with local mock peers
+        run: python3 -B examples/test_multi_node.py
