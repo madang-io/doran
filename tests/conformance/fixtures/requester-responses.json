@@ -338,5 +338,130 @@
         "text": "deep enough"
       }
     }
+  },
+  {
+    "name": "discovery-summarize-advertised",
+    "request": {
+      "type": "capabilities.request",
+      "requestId": "q-01"
+    },
+    "wire_replies": [
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[\"summarize\"]}"
+    ],
+    "expected": {
+      "type": "capabilities.response",
+      "capabilities": [
+        "summarize"
+      ]
+    }
+  },
+  {
+    "name": "discovery-multiple-and-extra-field",
+    "request": {
+      "type": "capabilities.request",
+      "requestId": "q-01"
+    },
+    "wire_replies": [
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[\"translate\",\"summarize\",\"analyze\"],\"extra\":{\"note\":\"ignored\"}}"
+    ],
+    "expected": {
+      "type": "capabilities.response",
+      "capabilities": [
+        "translate",
+        "summarize",
+        "analyze"
+      ]
+    }
+  },
+  {
+    "name": "discovery-empty-list",
+    "request": {
+      "type": "capabilities.request",
+      "requestId": "q-01"
+    },
+    "wire_replies": [
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[]}"
+    ],
+    "expected": null
+  },
+  {
+    "name": "discovery-first-valid-list-is-final",
+    "request": {
+      "type": "capabilities.request",
+      "requestId": "q-01"
+    },
+    "wire_replies": [
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[\"translate\"]}",
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[\"summarize\"]}"
+    ],
+    "expected": null
+  },
+  {
+    "name": "discovery-wrong-id-skipped",
+    "request": {
+      "type": "capabilities.request",
+      "requestId": "q-01"
+    },
+    "wire_replies": [
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-02\",\"capabilities\":[\"summarize\",\"wrong\"]}",
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[\"summarize\"]}"
+    ],
+    "expected": {
+      "type": "capabilities.response",
+      "capabilities": [
+        "summarize"
+      ]
+    }
+  },
+  {
+    "name": "discovery-non-array-skipped",
+    "request": {
+      "type": "capabilities.request",
+      "requestId": "q-01"
+    },
+    "wire_replies": [
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":\"summarize\"}",
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[\"summarize\"]}"
+    ],
+    "expected": {
+      "type": "capabilities.response",
+      "capabilities": [
+        "summarize"
+      ]
+    }
+  },
+  {
+    "name": "discovery-mixed-types-skipped",
+    "request": {
+      "type": "capabilities.request",
+      "requestId": "q-01"
+    },
+    "wire_replies": [
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[\"summarize\",42]}",
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[\"summarize\"]}"
+    ],
+    "expected": {
+      "type": "capabilities.response",
+      "capabilities": [
+        "summarize"
+      ]
+    }
+  },
+  {
+    "name": "discovery-wrong-response-type-skipped",
+    "request": {
+      "type": "capabilities.request",
+      "requestId": "q-01"
+    },
+    "wire_replies": [
+      "{\"type\":\"task.response\",\"requestId\":\"q-01\",\"capabilities\":[\"translate\",\"summarize\",\"analyze\"]}",
+      "{\"type\":\"capabilities.response\",\"requestId\":\"q-01\",\"capabilities\":[\"summarize\"]}"
+    ],
+    "expected": {
+      "type": "capabilities.response",
+      "capabilities": [
+        "summarize"
+      ]
+    }
   }
 ]
