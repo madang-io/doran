@@ -37,3 +37,9 @@ python3 tests/conformance/check_json_profile_followup.py --python-requester-dir 
 
 The Protocol conformance workflow runs both executor suites, the Python
 requester checks and the baseline exchanges on a Linux runner.
+
+## Desktop measurements
+
+[Run the message benchmark](BENCHMARKS.md) to compare encoded sizes,
+Python decode times and traced receiver allocations. These are exploratory
+measurements. The conformance tests enforce no performance target.
