@@ -1,0 +1,32 @@
+name: Mock delegation
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'examples/mock-delegation/**'
+      - 'implementations/python/**'
+      - '.github/workflows/mock-delegation.yml'
+  push:
+    branches: [develop, main]
+    paths:
+      - 'examples/mock-delegation/**'
+      - 'implementations/python/**'
+      - '.github/workflows/mock-delegation.yml'
+permissions:
+  contents: read
+jobs:
+  delegation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+      - name: Test delegation with a fake executor and a loopback HTTP stub
+        run: python3 -B examples/mock-delegation/test_exchange.py
