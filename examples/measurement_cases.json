@@ -1,0 +1,296 @@
+{
+  "policy": {
+    "now": "2026-12-13T08:00:30Z",
+    "maxAgeSeconds": 60,
+    "quality": "good",
+    "origin": "sensor-verified"
+  },
+  "needs": {
+    "pm2.5-mass-concentration": {
+      "unit": "ug/m3"
+    },
+    "pressure": {
+      "unit": "bar",
+      "reference": "gauge"
+    },
+    "volume-flow": {
+      "unit": "L/min"
+    }
+  },
+  "profiles": {
+    "air": {
+      "profile": "fields/1",
+      "input": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "v": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string"
+          },
+          "q": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "v",
+          "at",
+          "q"
+        ]
+      },
+      "measurements": {
+        "v": {
+          "quantity": "pm2.5-mass-concentration",
+          "unit": "ug/m3",
+          "timeField": "at",
+          "qualityField": "q",
+          "originField": "src",
+          "defaultOrigin": "sensor-verified"
+        }
+      }
+    },
+    "pipe": {
+      "profile": "fields/1",
+      "input": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "p": {
+            "type": "number"
+          },
+          "f": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string"
+          },
+          "pq": {
+            "type": "string"
+          },
+          "fq": {
+            "type": "string"
+          },
+          "ps": {
+            "type": "string"
+          },
+          "fs": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "p",
+          "f",
+          "at",
+          "pq",
+          "fq"
+        ]
+      },
+      "measurements": {
+        "p": {
+          "quantity": "pressure",
+          "unit": "bar",
+          "reference": "gauge",
+          "timeField": "at",
+          "qualityField": "pq",
+          "originField": "ps",
+          "defaultOrigin": "sensor-verified"
+        },
+        "f": {
+          "quantity": "volume-flow",
+          "unit": "L/min",
+          "timeField": "at",
+          "qualityField": "fq",
+          "originField": "fs",
+          "defaultOrigin": "sensor-verified"
+        }
+      }
+    },
+    "renamed": {
+      "profile": "fields/1",
+      "input": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "reading": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string"
+          },
+          "q": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reading",
+          "at",
+          "q"
+        ]
+      },
+      "measurements": {
+        "reading": {
+          "quantity": "pm2.5-mass-concentration",
+          "unit": "ug/m3",
+          "timeField": "at",
+          "qualityField": "q",
+          "originField": "src",
+          "defaultOrigin": "sensor-verified"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "independent", "profile": "pipe",
+      "result": {"p":2.41,"f":3.86,"at":"2026-12-13T08:00:00Z","pq":"good","fq":"good"},
+      "evidence": ["pressure","volume-flow"],
+      "expected": {"decision":"valid","usable":{"pressure":2.41,"volume-flow":3.86}}
+    },
+    {
+      "id": "gateway-only-flow", "profile": "pipe",
+      "result": {"p":2.41,"f":3.86,"at":"2026-12-13T08:00:00Z","pq":"good","fq":"good","fs":"gateway-reported"},
+      "evidence": ["pressure"],
+      "expected": {"decision":"valid","usable":{"pressure":2.41}}
+    },
+    {
+      "id": "flow-no-evidence", "profile": "pipe",
+      "result": {"p":2.41,"f":3.86,"at":"2026-12-13T08:00:00Z","pq":"good","fq":"good"},
+      "evidence": ["pressure"],
+      "expected": {"decision":"valid","usable":{"pressure":2.41}}
+    },
+    {
+      "id": "derived-override", "profile": "pipe",
+      "result": {"p":2.41,"f":3.86,"at":"2026-12-13T08:00:00Z","pq":"good","fq":"good","fs":"derived"},
+      "evidence": ["pressure","volume-flow"],
+      "expected": {"decision":"valid","usable":{"pressure":2.41}}
+    },
+    {
+      "id": "unknown-override", "profile": "pipe",
+      "result": {"p":2.41,"f":3.86,"at":"2026-12-13T08:00:00Z","pq":"good","fq":"good","fs":"unknown"},
+      "evidence": ["pressure","volume-flow"],
+      "expected": {"decision":"valid","usable":{"pressure":2.41}}
+    },
+    {
+      "id": "empty-override", "profile": "pipe",
+      "result": {"p":2.41,"f":3.86,"at":"2026-12-13T08:00:00Z","pq":"good","fq":"good","fs":""},
+      "evidence": ["pressure","volume-flow"],
+      "expected": {"decision":"valid","usable":{"pressure":2.41}}
+    },
+    {
+      "id": "null-override", "profile": "pipe",
+      "result": {"p":2.41,"f":3.86,"at":"2026-12-13T08:00:00Z","pq":"good","fq":"good","fs":null},
+      "evidence": ["pressure","volume-flow"],
+      "expected": {"decision":"pending"}
+    },
+    {
+      "id": "invalid-quality-flow", "profile": "pipe",
+      "result": {"p":2.41,"f":3.86,"at":"2026-12-13T08:00:00Z","pq":"good","fq":"bad"},
+      "evidence": ["pressure","volume-flow"],
+      "expected": {"decision":"valid","usable":{"pressure":2.41}}
+    },
+    {
+      "id": "verified-air", "profile": "air",
+      "result": {"v":12.4,"at":"2026-12-13T08:00:00Z","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"valid","usable":{"pm2.5-mass-concentration":12.4}}
+    },
+    {
+      "id": "same-air-no-evidence", "profile": "air",
+      "result": {"v":12.4,"at":"2026-12-13T08:00:00Z","q":"good"},
+      "evidence": [],
+      "expected": {"decision":"valid","usable":{}}
+    },
+    {
+      "id": "renamed-air", "profile": "renamed",
+      "result": {"reading":12.4,"at":"2026-12-13T08:00:00Z","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"valid","usable":{"pm2.5-mass-concentration":12.4}}
+    },
+    {
+      "id": "uncertain", "profile": "air",
+      "result": {"v":12.4,"at":"2026-12-13T08:00:00Z","q":"uncertain"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"valid","usable":{}}
+    },
+    {
+      "id": "bad", "profile": "air",
+      "result": {"v":12.4,"at":"2026-12-13T08:00:00Z","q":"bad"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"valid","usable":{}}
+    },
+    {
+      "id": "unknown-time", "profile": "air",
+      "result": {"v":12.4,"at":"unknown","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"valid","usable":{}}
+    },
+    {
+      "id": "stale", "profile": "air",
+      "result": {"v":12.4,"at":"2026-12-13T07:59:29Z","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"valid","usable":{}}
+    },
+    {
+      "id": "future", "profile": "air",
+      "result": {"v":12.4,"at":"2026-12-13T08:00:31Z","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"valid","usable":{}}
+    },
+    {
+      "id": "at-limit", "profile": "air",
+      "result": {"v":12.4,"at":"2026-12-13T07:59:30Z","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"valid","usable":{"pm2.5-mass-concentration":12.4}}
+    },
+    {
+      "id": "just-now", "profile": "air",
+      "result": {"v":12.4,"at":"2026-12-13T08:00:30Z","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"valid","usable":{"pm2.5-mass-concentration":12.4}}
+    },
+    {
+      "id": "missing", "profile": "air",
+      "result": {"at":"2026-12-13T08:00:00Z","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"pending"}
+    },
+    {
+      "id": "boolean", "profile": "air",
+      "result": {"v":false,"at":"2026-12-13T08:00:00Z","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"pending"}
+    },
+    {
+      "id": "numeric-string", "profile": "air",
+      "result": {"v":"0","at":"2026-12-13T08:00:00Z","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"pending"}
+    },
+    {
+      "id": "measured-zero", "profile": "air",
+      "result": {"v":0,"at":"2026-12-13T08:00:00Z","q":"good"},
+      "evidence": ["pm2.5-mass-concentration"],
+      "expected": {"decision":"valid","usable":{"pm2.5-mass-concentration":0}}
+    }
+  ]
+}
