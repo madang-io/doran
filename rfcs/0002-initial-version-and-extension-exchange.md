@@ -39,6 +39,8 @@ Compare decoded names and revisions exactly, without case folding or normalizati
 
 A valid advertisement includes both fields. Both absent indicate a plain exchange. One field alone, `null`, an empty revision list, a repeated revision or a wrong type makes the message malformed. A malformed message never selects the legacy path.
 
+**Proposed startup rule.** If both peers are configured for a TCP binding with a line limit, that limit applies from the first byte of discovery. The version inside the reply cannot determine how large that same reply may be. When replying to a versioned query, B can omit optional descriptions to fit. It must keep the echoed ID, capability list and both advertisement fields. If the required reply still cannot fit, B closes the connection. A gains no compatibility evidence from that close. [The limits draft](https://github.com/madang-io/doran/pull/42) includes a worked example.
+
 ## 4. Decisions on one connection
 
 1. **Start empty.** Except for the legacy path in section 5, A sends one initial query with a fresh ID and both fields. Until the exchange succeeds, A must withhold tasks from an unfamiliar B. B skips malformed requests. When the first valid query carries both fields, B records A's support and returns its own advertisement even when the cores differ, so A can detect the mismatch.
@@ -47,7 +49,9 @@ A valid advertisement includes both fields. Both absent indicate a plain exchang
 4. **Check each required revision.** For each required extension, both advertisements must list the exact name and revision. Both peers must meet the minimum core requirements defined by that revision's specification. If a requirement is unknown or unmet, withhold the dependent task. Never silently drop a required extension or substitute a different revision. An unrelated baseline task may still proceed.
 5. **Apply local policy.** Compatibility alone grants no authority to send data, execute a task or return a result. B must enforce the same compatibility restrictions before execution. If A withholds a task, no `task.request` is sent and no rejection from B is expected.
 
-The first valid matching response completes the query, even if it is plain or advertises an incompatible core. Neither peer needs to poll for individual extensions. On the versioned path, each side advertises once. Later capability queries and replies must omit both fields and leave the initial decision intact. Ignore any later advertisement, duplicate or unsolicited reply. To change the advertised set, reconnect.
+The first valid matching response completes the query, even if it is plain or advertises an incompatible core. Neither peer needs to poll for individual extensions. On the versioned path, each side advertises once. Later capability queries and replies must omit both fields and leave the initial decision intact. Ignore any later advertisement, duplicate or unsolicited reply. To change the advertised core version or extension support, reconnect.
+
+**Proposed rule for later queries.** Each valid matching discovery reply replaces the previous list of capabilities and their descriptions. Keep the initial compatibility decision. If a description is absent from the new reply, withhold tasks that need it. An ignored or malformed reply cannot replace the list. [The capability description draft](https://github.com/madang-io/doran/pull/40) illustrates a second query on the same connection.
 
 ## 5. Legacy peers
 
