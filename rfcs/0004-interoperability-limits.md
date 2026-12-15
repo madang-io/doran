@@ -25,6 +25,12 @@ Count every byte from the start of the line up to but excluding the terminating 
 
 B must not execute or reply to an oversized request. An oversized response cannot complete A's request. A may still receive a valid matching response before its deadline.
 
+### First exchange under a preconfigured limit
+
+This draft proposes applying the line budget from the first discovery message when both peers already use the same bounded TCP binding. [RFC-0002](https://github.com/madang-io/doran/pull/39) proposes returning both startup fields in response to a versioned query. B may omit optional capability descriptions to fit. It must never strip the version and extension fields to produce a plain reply.
+
+For example, use 4,000 ASCII `q` characters as the ID, core versions `1.4.0` and `1.2.3`, empty extension maps and a single advertised capability, `summarize`. In compact UTF-8 the query takes 4,084 bytes and the reply takes 4,114 bytes before LF. With the proposed 4,096-byte budget, B closes the connection. A plain reply would take 4,076 bytes but would misrepresent the exchange. A has no basis to send a task to this unfamiliar peer.
+
 ### Boundary example
 
 Start with this 56-byte line before LF.
@@ -51,9 +57,9 @@ The one-request rule constrains A. B continues to process complete inbound lines
 
 ## 4. Local deadlines and incomplete work
 
-A chooses its waiting policy locally. No timeout value travels on the wire. If A sets a deadline, start it when the request has been written and do not extend it on partial, invalid or unrelated traffic. B may apply a separate idle or incomplete-line timeout.
+A chooses its waiting policy locally. No timeout value travels on the wire. A response deadline starts once the request has been written. Partial, invalid or unrelated traffic does not extend it. Bound the write itself separately or include it in an overall deadline. If an application permits another attempt, the overall deadline also covers reconnecting and backoff. B may apply a separate idle or incomplete-line timeout.
 
-When A abandons an outstanding request, close the connection before issuing another one. Record the outcome as unresolved. The task may already have run. Closing the connection implies neither cancellation nor permission to retry. A new connection starts without pending requests or cached extension support, as described in [ADR-0003](https://github.com/madang-io/doran/blob/72200131df1a80592b941ca992163e99aecdc562/adr/0003-core-extension-compatibility.md).
+The request stays pending while A waits for a valid match. When A abandons an outstanding request, close the connection before issuing another one. If any task bytes may have been sent and waiting ends without a valid outcome, record the attempt as unconfirmed locally. A task blocked before any bytes were submitted remains unsent. [RFC-0005](https://github.com/madang-io/doran/pull/59) compares these cases. Closing the connection implies neither cancellation nor permission to retry. A new connection starts without pending requests or cached extension support, as described in [ADR-0003](https://github.com/madang-io/doran/blob/72200131df1a80592b941ca992163e99aecdc562/adr/0003-core-extension-compatibility.md).
 
 ## 5. Evidence and trade-offs
 
@@ -61,7 +67,7 @@ At [7220013](https://github.com/madang-io/doran/blob/72200131df1a80592b941ca9921
 
 The full discovery reply in [RFC-0003, PR #40](https://github.com/madang-io/doran/pull/40) takes 1,461 bytes in compact UTF-8. A 2,048-byte limit would leave 587 bytes. A 4,096-byte limit leaves 2,635 bytes for additional descriptions or larger inputs in comparable messages. A single outstanding request avoids a queue of pending calls but serializes work. Neither rule establishes total RAM usage or limits the cost of parsing a complete message.
 
-**Compatibility impact.** Adopting this proposal would exclude some previously valid large messages and restrict pipelining. Existing peers cannot assume these limits from an address or a capability name. Agree on a compatible core version before enforcement. The version assignment and any future larger-message or concurrency extension remain open.
+**Compatibility impact.** Adopting this proposal would exclude some previously valid large messages and restrict pipelining. Existing peers cannot assume these limits from an address or a capability name. Peers must agree on the bounded binding before using it for discovery. Existing connections keep their current rules. The subsequent version check determines which tasks the peers may exchange. The version assignment and any future larger-message or concurrency extension remain open.
 
 ## 6. Checks before adoption
 
