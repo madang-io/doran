@@ -60,7 +60,21 @@ A advertises support. B can include descriptions in the same reply when both sid
 }
 ```
 
-Compare all decoded names, profile identifiers and revision strings exactly. Use descriptions only on the connection where the revision was mutually advertised and its requirements were met. Discard them on disconnect. A plain query still gets a names-only reply. A known-compatible legacy peer can use its existing summary contract without descriptions. A names-only reply from an unfamiliar B does not make it eligible for tasks.
+Compare all decoded names, profile identifiers and revision strings exactly. Use descriptions only on the connection where the revision was mutually advertised and its requirements were met. Discard them on disconnect. A plain query still gets a names-only reply. A known-compatible legacy peer can use its existing summary contract without descriptions. A names-only initial reply from an unfamiliar B does not make it eligible for tasks.
+
+### Refreshing the list on one connection
+
+Under the proposed refresh rule in [RFC-0002](https://github.com/madang-io/doran/pull/39), replace the list and descriptions together on each valid matching reply. For example, after the exchange above, A sends a second query without repeating its startup fields.
+
+```json
+{"type":"capabilities.request","requestId":"q-2"}
+```
+
+```json
+{"type":"capabilities.response","requestId":"q-2","capabilities":["summarize","sample.pipe"]}
+```
+
+Both peers still support the same extension revision. A can use the independently known summary contract if permitted. A can no longer rely on the earlier pipe description, even though `sample.pipe` is still listed. It also drops `sample.air` from the advertised list. To obtain descriptions again under this proposal, A starts a fresh connection and repeats the initial exchange. This adds a connection and a discovery exchange but avoids using stale units or field mappings.
 
 ## 3. Reading a description
 
@@ -110,7 +124,7 @@ A requires gauge pressure in `bar` and volume flow in `L/min`. It checks each qu
 {"type":"task.response","requestId":"t-3","status":"succeeded","result":{"p":2.41,"f":3.86,"at":"2026-12-13T08:00:00Z","pq":"good","fq":"good","fs":"derived"}}
 ```
 
-The two values share an observation time. Only flow overrides its origin. With independent evidence for pressure, the policy below permits the `2.41 bar` gauge reading and excludes the derived `3.86 L/min` flow. A task requiring both verified values cannot use this pair.
+[Case 101](https://github.com/madang-io/doran/issues/26#issuecomment-7667448695) motivates checking each value separately. The two values share an observation time. Only flow overrides its origin. With independent evidence for pressure, the policy below permits the `2.41 bar` gauge reading and excludes the derived `3.86 L/min` flow. A task requiring both verified values cannot use this pair.
 
 ## 5. Proposed measurement checks
 
@@ -119,6 +133,8 @@ For each measured number, `measurements` maps its result key to a quantity and u
 These synthetic cases use one example caller policy. At `2026-12-13T08:00:30Z`, accept an observation only if its age is between 0 and 60 seconds inclusive, its quality is `good`, its effective origin is `sensor-verified` and independent evidence covers that sensor and reading. A gateway's identity alone is insufficient under this policy. See [the trust discussion](https://github.com/madang-io/doran/issues/28). The time window and labels are local choices.
 
 Each row starts from a fresh, good reading with a `sensor-verified` default and independent evidence, except where stated. For the flow rows, vary `fs` in section 4.3. Only an absent override inherits the default.
+
+Check the negotiated result schema before completing the request. An explicit `"fs": null` leaves it pending for a valid reply. A string such as `"derived"` passes the type check. With all other fields valid, that success completes the request even if local policy excludes the flow reading. The caller can then send its next request under the [one-outstanding-request proposal](https://github.com/madang-io/doran/pull/42).
 
 | Case | Expected decision |
 | --- | --- |
