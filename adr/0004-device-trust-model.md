@@ -23,7 +23,9 @@ Use two LAN devices, a synthetic passage and an executor that counts task starts
 | Both peers verified, exchange protected, all three permissions granted | A sends the sample, B starts once and A receives the result. |
 | A cannot verify B, lacks permission to share the input, or cannot establish protection | A sends no task input. |
 | B receives a request from an unknown peer, a peer without access to that capability, or a peer whose access was revoked before the request | B starts no work in each case. Repeat the revocation case on an existing connection. |
-| B may run the task but loses permission to return the result | B withholds the result. |
+| B may run the task but loses permission to return the result | B withholds the result. Check the start counter and the absence of result data separately. |
+
+If A stops waiting without a valid outcome, it cannot infer whether B started. [The task outcome draft](https://github.com/madang-io/doran/pull/59) calls this local observation *unconfirmed*. A new attempt still needs a separate decision about repeatability. Recheck current permission before disclosing a stored result, even to the same verified peer.
 
 For a separate provenance check, compare two equally fresh, valid readings with the same value. Under a policy requiring verified sensor origin, only the reading with independent evidence qualifies. This check can use synthetic readings.
 
