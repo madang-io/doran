@@ -2,8 +2,14 @@
 
 Use the existing JSON messages to try a successful task, a backend error, a late
 reply, and an unsupported capability before connecting a real model. This
-standalone experiment does not change Doran's specification, existing examples,
-or CI. The mock mode calls no model. The opt-in model mode uses loopback only.
+standalone experiment uses loopback only. The mock mode calls no model.
+
+The [Mock delegation workflow](../../.github/workflows/mock-delegation.yml)
+runs the command below on pull requests into and pushes to `develop` or
+`main` that change this example, the Python implementation it imports, or
+the workflow itself. It tests the adapter against a local HTTP stub and
+needs no model, credentials or external API.
+The protocol conformance workflow remains separate.
 
 Run the end-to-end checks from the repository root with Node.js 24 and Python 3.12:
 
@@ -75,6 +81,5 @@ separate from the backend's local socket I/O timeout. The deadline does not
 cancel inference or trigger a retry. The mock's gated late-reply test remains
 the deterministic way to check that behavior without a model.
 
-The model server interface is an example detail, not part of Doran. No model,
-weights, downloads, API credentials, remote endpoint, or CI setting are added
-by this example.
+The model server interface is an example detail, not part of Doran. The tests
+use only synthetic inputs and responses.

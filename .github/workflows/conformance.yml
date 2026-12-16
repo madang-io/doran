@@ -29,6 +29,8 @@ jobs:
           python3 implementations/javascript/test/check_python_interop.py
           python3 implementations/javascript/test/check_requester_interop.py --executor python3 implementations/python/executor.py
           python3 implementations/javascript/test/check_requester_interop.py --executor implementations/rust/target/debug/executor
+      - name: Run the three baseline exchanges between the Node.js CLIs
+        run: python3 implementations/javascript/test/check_requester_interop.py --executor node implementations/javascript/tcp-executor.js
       - name: Check the shared JSON profile for all TCP executors
         run: |
           fixture=tests/conformance/fixtures/json-profile.json
